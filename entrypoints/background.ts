@@ -2,7 +2,7 @@
 import { browser } from 'wxt/browser';
 import { getSettings } from '../lib/settings';
 import { OutputFormatError } from '../lib/translation-error';
-import { ApiError, listModels } from '../lib/api';
+import { ApiError, clearReasoningCache, listModels } from '../lib/api';
 import { translateText, clearTextCache } from '../lib/text-api';
 import { translateImage, translateSnippet } from '../lib/image-api';
 import { prepareRemoteImage } from '../lib/image-download';
@@ -37,6 +37,7 @@ export default defineBackground(() => {
   browser.storage.onChanged.addListener(async (changes,area)=>{
     if(area!=='local' || (!changes.settings&&!changes.textScope&&!changes.overlayStyle&&!changes.translationProfile&&!changes.floatingScale&&!changes.customPrompts)) return;
     if(changes.translationProfile||changes.customPrompts||changes.settings)clearTextCache();
+    if(changes.settings)clearReasoningCache();
     const scope=changes.textScope?await getTextScope():undefined;
     const overlayStyle=changes.overlayStyle?await getOverlayStyle():undefined;
     const floatingScale=changes.floatingScale?await getFloatingScale():undefined;

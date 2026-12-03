@@ -30,7 +30,7 @@
 
 项目主页：https://github.com/cyreneEGO093/bilingual-lite
 
-本版本完整源码：https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.6.3/bilingual-lite-0.6.3-source.zip
+本版本完整源码：https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.6.4/bilingual-lite-0.6.4-source.zip
 
 ## Other submission fields
 
@@ -38,16 +38,19 @@
 - Platform: desktop Firefox and Firefox for Android; verify Android compatibility derived from the manifest's `gecko_android` declaration.
 - Icon: `assets/icon-512.png` or `public/icons/128.png` (upload separately).
 - Privacy policy: copy the complete `PRIVACY.md` text into AMO's privacy-policy field.
-- Source attachment: `bilingual-lite-0.6.3-source.zip`; build/review instructions: `BUILDING.md`.
+- Source attachment: `bilingual-lite-0.6.4-source.zip`; build/review instructions: `BUILDING.md`.
 - Homepage: https://github.com/cyreneEGO093/bilingual-lite
 - Support: https://github.com/cyreneEGO093/bilingual-lite/issues (no response or maintenance commitment).
 - Payment disclosure: API service may require a paid account; the extension is free.
 
-## Reviewer notes for 0.6.3
+## Reviewer notes for 0.6.4
 
-This updates the existing add-on with the same Gecko ID, permissions and runtime dependencies. The previously fixed 1500 output-token cap is now configurable in Popup and Options. The default remains 1500, including migration of existing settings. The accepted integer range is 128–65536. The value is stored in storage.local and sent as max_tokens through the existing API client for webpage text, selected text, full-image and crop translation. Invalid values are rejected before inference; truncation errors show the configured limit. Reasoning remains disabled. Requests still obey model limits, existing concurrency, timeout and text-batching rules. The extension does not automatically increase budgets or resend truncated requests. Higher limits may increase cost. Saving settings retains the existing behavior of stopping translation and clearing old results; users must enable translation again.
+This updates the existing add-on with the same Gecko ID, permissions and runtime dependencies.
 
-Attach bilingual-lite-0.6.3-source.zip. With Node.js 24 and npm 11, extract into an empty directory and run:
+1. **Google AI Studio OpenAI-compatible API fix**: Previously `lib/api.ts` unconditionally sent OpenRouter's `reasoning: { enabled: false }` parameter, which Google AI Studio (`generativelanguage.googleapis.com/v1beta/openai`) rejected with HTTP 400. Now OpenRouter-only fields are sent only for OpenRouter; Google AI Studio endpoints (including URLs without `/openai`) resolve to `/v1beta/openai` and use a cached per-`(baseUrl, model)` strategy (`reasoning_effort: "none"` with automatic HTTP 400 fallback to omitting the parameter). Invalid-key HTTP 400 responses map to 401 without retries, `<thought>` / `<think>` blocks are stripped before JSON parsing, and `#image-models` populates when a provider omits `architecture.input_modalities`.
+2. **Desktop floating controls right-click hide**: On non-coarse-pointer desktops, right-clicking the floating controls panel or its collapsed button opens a Shadow DOM menu with "暂时隐藏" to hide the controls on the current page without stopping active translation. Reloading the page or clicking "显示悬浮窗" in the extension Popup sends `showControls` to restore visibility.
+
+Attach `bilingual-lite-0.6.4-source.zip`. With Node.js 24 and npm 11, extract into an empty directory and run:
 
 ```text
 npm ci
@@ -57,8 +60,6 @@ npm run lint:firefox
 npm run zip
 ```
 
-Firefox outputs: dist/firefox-mv3/ and dist/bilingual-lite-0.6.3-firefox.zip. See BUILDING.md and store/REPRODUCIBILITY.json. Compare extracted files rather than ZIP timestamps.
+Firefox outputs: `dist/firefox-mv3/` and `dist/bilingual-lite-0.6.4-firefox.zip`. See `BUILDING.md` and `store/REPRODUCIBILITY.json`. Compare extracted files rather than ZIP timestamps.
 
-Free review: run node scripts/reviewer-server.mjs; configure API Endpoint http://127.0.0.1:8787/v1 with an empty API Key. Set the output-token field to 4096, save and reopen settings to confirm persistence. Open http://127.0.0.1:8787/ for text and /manga for full/crop translation. Invalid empty, fractional or out-of-range budgets cannot be saved. Responses are synthetic and no paid API account is needed.
-
-Validation: 128 automated tests; Chrome 153 / Firefox 155 regressions; Chrome additionally verifies persisted 4096 reaches text/full-image/crop requests. Mozilla lint: zero errors, warnings or notices. This version used only local mock inference; the live test summary retained in store/LIVE-TEXT-CHECK.json belongs to v0.6.2. Android was not rerun (last full emulator test: v0.6.0). No new telemetry, remote executable code or bundled credentials.
+Validation: 140 automated tests; Google AI Studio `/models`, text, and image API live verification; manual desktop Firefox verification. Mozilla `web-ext lint`: zero errors, warnings or notices. Android was not rerun (last full emulator test: v0.6.0). No new telemetry, permissions, dependencies, remote executable code or bundled credentials.
