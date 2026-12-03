@@ -1,52 +1,52 @@
 {
-  "version": "0.6.3",
-  "verifiedAt": "2026-10-23",
-  "chrome": {
-    "files": 18,
-    "byteIdentical": true,
-    "sha256": {
-      "assets/settings-ui-DZZVFlfA.css": "707bff3ea98843c27be04e96db83c9e27b99609c8260d0ec54f785b2b007c5db",
-      "background.js": "c19f3908df0b3eb77d8b72536c6e918128025208e6885274fc712129fef520ae",
-      "chunks/options-65RUx1Oq.js": "56891ae8b30b16bc2972ef7be495a5f9b30c853ee1ff78c62221fdcd0e7bef67",
-      "chunks/popup-DJgszfVo.js": "208c88ea01ae870e863165221839f5b1b292f27bbc0a2a58a84afc5eeb7d66ca",
-      "chunks/settings-ui-t242KoBa.js": "3ff301e4a54ad12cf9f803d5d33634e96230337ce9d0fdb163c9aaaa894fc2b3",
-      "content-scripts/content.css": "1a74e2eb7ad6d0c3def5117fad9e396333bd828c2976ec14aa0040a052adf4c1",
-      "content-scripts/content.js": "0d31023ad57ac93ad7926e80f310021ab2e3897b4e7587b6325723247b5845a3",
-      "icons/128.png": "af8a113470c27209ef92feefc14c7586be89d585347da358dae9d3cbd7a3bb5f",
-      "icons/16.png": "bcdc0bfc5ff58758bc7c6edb45de39ad614d8f180b61089452811d86605596fe",
-      "icons/32.png": "a2c2d480cf9d30e23614289c91dfc1d12d868d032abd14e9bc4dfc0ec2676dbf",
-      "icons/48.png": "83564a39ffddfbdac62949c5ebcf4ef0a9cdd904b155d99cb922f5cdadfd5b12",
-      "icons/96.png": "4d5446f3b1140fcd26f3ec49e4a4197ac62b8b9e1e9c4ac6731dc8f61aad392e",
-      "legal/LICENSE.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-      "legal/privacy.html": "145a94786f6b6d5d5726ca8aadf0a5013f9d9da0cf22f065b7b2e073ba6da8eb",
-      "legal/THIRD_PARTY_NOTICES.txt": "24ca5210e4288894be7c8f7570c48b81357bbdb0e19bdc3bb2b8ec378339da57",
-      "manifest.json": "f2d742d8c087daa5a9203068eb78a4c731255e3abaae3fa30dece11c4274dfe8",
-      "options.html": "74f096519b10effebddb282a9ad190e6bb489ecadcd3f7f665914e4ed9e1f395",
-      "popup.html": "b4302d8056b9021cc849ff2f20a7bbf138d0674864c481f5f993d6b45a7ca8e5"
-    }
-  },
-  "firefox": {
-    "files": 18,
-    "byteIdentical": true,
-    "sha256": {
-      "assets/settings-ui-DZZVFlfA.css": "707bff3ea98843c27be04e96db83c9e27b99609c8260d0ec54f785b2b007c5db",
-      "background.js": "c19f3908df0b3eb77d8b72536c6e918128025208e6885274fc712129fef520ae",
-      "chunks/options-65RUx1Oq.js": "56891ae8b30b16bc2972ef7be495a5f9b30c853ee1ff78c62221fdcd0e7bef67",
-      "chunks/popup-DJgszfVo.js": "208c88ea01ae870e863165221839f5b1b292f27bbc0a2a58a84afc5eeb7d66ca",
-      "chunks/settings-ui-t242KoBa.js": "3ff301e4a54ad12cf9f803d5d33634e96230337ce9d0fdb163c9aaaa894fc2b3",
-      "content-scripts/content.css": "1a74e2eb7ad6d0c3def5117fad9e396333bd828c2976ec14aa0040a052adf4c1",
-      "content-scripts/content.js": "0d31023ad57ac93ad7926e80f310021ab2e3897b4e7587b6325723247b5845a3",
-      "icons/128.png": "af8a113470c27209ef92feefc14c7586be89d585347da358dae9d3cbd7a3bb5f",
-      "icons/16.png": "bcdc0bfc5ff58758bc7c6edb45de39ad614d8f180b61089452811d86605596fe",
-      "icons/32.png": "a2c2d480cf9d30e23614289c91dfc1d12d868d032abd14e9bc4dfc0ec2676dbf",
-      "icons/48.png": "83564a39ffddfbdac62949c5ebcf4ef0a9cdd904b155d99cb922f5cdadfd5b12",
-      "icons/96.png": "4d5446f3b1140fcd26f3ec49e4a4197ac62b8b9e1e9c4ac6731dc8f61aad392e",
-      "legal/LICENSE.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-      "legal/privacy.html": "145a94786f6b6d5d5726ca8aadf0a5013f9d9da0cf22f065b7b2e073ba6da8eb",
-      "legal/THIRD_PARTY_NOTICES.txt": "24ca5210e4288894be7c8f7570c48b81357bbdb0e19bdc3bb2b8ec378339da57",
-      "manifest.json": "32697cb569700b57ce52894a26f1357163fcf6f497e55e9b436da72e3b3e1006",
-      "options.html": "74f096519b10effebddb282a9ad190e6bb489ecadcd3f7f665914e4ed9e1f395",
-      "popup.html": "b4302d8056b9021cc849ff2f20a7bbf138d0674864c481f5f993d6b45a7ca8e5"
-    }
-  }
+    "version":  "0.6.4",
+    "verifiedAt":  "2026-12-03",
+    "chrome":  {
+                   "files":  18,
+                   "byteIdentical":  true,
+                   "sha256":  {
+                                  "assets/settings-ui-Dyg7t0_9.css":  "554bf3827e3472a52f767a5b21d0816308154e02d039379e7303bfc5ad01d62f",
+                                  "background.js":  "2b5d49c53c2c629a99d47ac5f0f620714118df94b0b5b002d3cbb220ad2395c0",
+                                  "chunks/options-D2xulvjl.js":  "4f339ca62ba8c459b78183529776199771eda1c07ed151822d3a23e8d6aae678",
+                                  "chunks/popup-xGf1Va6-.js":  "6c1f984e4a05c3313ceef0cfaaf772c6cb7dac18ab0bbded9478b8cae015b9eb",
+                                  "chunks/settings-ui-BzbGVmOt.js":  "0945c480d318488ebfa27bee6512f6aa848e5aec23d5ca98e2f82d9ef4e0e2de",
+                                  "content-scripts/content.css":  "1a74e2eb7ad6d0c3def5117fad9e396333bd828c2976ec14aa0040a052adf4c1",
+                                  "content-scripts/content.js":  "57d900e0489573f442c2e056b8aa67d89952befcbb97a91409ba18e98bfb91cc",
+                                  "icons/128.png":  "af8a113470c27209ef92feefc14c7586be89d585347da358dae9d3cbd7a3bb5f",
+                                  "icons/16.png":  "bcdc0bfc5ff58758bc7c6edb45de39ad614d8f180b61089452811d86605596fe",
+                                  "icons/32.png":  "a2c2d480cf9d30e23614289c91dfc1d12d868d032abd14e9bc4dfc0ec2676dbf",
+                                  "icons/48.png":  "83564a39ffddfbdac62949c5ebcf4ef0a9cdd904b155d99cb922f5cdadfd5b12",
+                                  "icons/96.png":  "4d5446f3b1140fcd26f3ec49e4a4197ac62b8b9e1e9c4ac6731dc8f61aad392e",
+                                  "legal/LICENSE.txt":  "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+                                  "legal/privacy.html":  "145a94786f6b6d5d5726ca8aadf0a5013f9d9da0cf22f065b7b2e073ba6da8eb",
+                                  "legal/THIRD_PARTY_NOTICES.txt":  "24ca5210e4288894be7c8f7570c48b81357bbdb0e19bdc3bb2b8ec378339da57",
+                                  "manifest.json":  "34db493ddc60b3f791e41c1a043c82aead37ebadcffe4d0dd32197ca0f02aa5d",
+                                  "options.html":  "1c29186fd00f71cf194c059e60bbc8c19b2984f9f6af030ba0742ebe118e0581",
+                                  "popup.html":  "2ec162cd8258a0342532168f615821e3eeedbd4fc3f28e4ebb8bc0aaad47fcb5"
+                              }
+               },
+    "firefox":  {
+                    "files":  18,
+                    "byteIdentical":  true,
+                    "sha256":  {
+                                   "assets/settings-ui-Dyg7t0_9.css":  "554bf3827e3472a52f767a5b21d0816308154e02d039379e7303bfc5ad01d62f",
+                                   "background.js":  "2b5d49c53c2c629a99d47ac5f0f620714118df94b0b5b002d3cbb220ad2395c0",
+                                   "chunks/options-D2xulvjl.js":  "4f339ca62ba8c459b78183529776199771eda1c07ed151822d3a23e8d6aae678",
+                                   "chunks/popup-xGf1Va6-.js":  "6c1f984e4a05c3313ceef0cfaaf772c6cb7dac18ab0bbded9478b8cae015b9eb",
+                                   "chunks/settings-ui-BzbGVmOt.js":  "0945c480d318488ebfa27bee6512f6aa848e5aec23d5ca98e2f82d9ef4e0e2de",
+                                   "content-scripts/content.css":  "1a74e2eb7ad6d0c3def5117fad9e396333bd828c2976ec14aa0040a052adf4c1",
+                                   "content-scripts/content.js":  "57d900e0489573f442c2e056b8aa67d89952befcbb97a91409ba18e98bfb91cc",
+                                   "icons/128.png":  "af8a113470c27209ef92feefc14c7586be89d585347da358dae9d3cbd7a3bb5f",
+                                   "icons/16.png":  "bcdc0bfc5ff58758bc7c6edb45de39ad614d8f180b61089452811d86605596fe",
+                                   "icons/32.png":  "a2c2d480cf9d30e23614289c91dfc1d12d868d032abd14e9bc4dfc0ec2676dbf",
+                                   "icons/48.png":  "83564a39ffddfbdac62949c5ebcf4ef0a9cdd904b155d99cb922f5cdadfd5b12",
+                                   "icons/96.png":  "4d5446f3b1140fcd26f3ec49e4a4197ac62b8b9e1e9c4ac6731dc8f61aad392e",
+                                   "legal/LICENSE.txt":  "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+                                   "legal/privacy.html":  "145a94786f6b6d5d5726ca8aadf0a5013f9d9da0cf22f065b7b2e073ba6da8eb",
+                                   "legal/THIRD_PARTY_NOTICES.txt":  "24ca5210e4288894be7c8f7570c48b81357bbdb0e19bdc3bb2b8ec378339da57",
+                                   "manifest.json":  "f914ac6b6432d4db627ccfb54491be65008e69b22c491b1dfc010e81e8a59fd4",
+                                   "options.html":  "1c29186fd00f71cf194c059e60bbc8c19b2984f9f6af030ba0742ebe118e0581",
+                                   "popup.html":  "2ec162cd8258a0342532168f615821e3eeedbd4fc3f28e4ebb8bc0aaad47fcb5"
+                               }
+                }
 }
