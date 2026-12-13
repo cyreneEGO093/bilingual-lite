@@ -1,10 +1,10 @@
 # Reproducible build / AMO source instructions
 
-Release: 0.7.0. License: GPL-3.0-only, with unmodified MIT runtime components.
+Version 0.8.0 is licensed under GPL-3.0-only. See `THIRD_PARTY_NOTICES.txt` for the bundled runtime and model licenses.
 
 ## Environment and commands
 
-Version 0.7.0 was built in WSL (Ubuntu x64) with Node.js 24.19.0 and npm 11.17.0. Install Node.js from https://nodejs.org/ (Node 24 LTS recommended). The build scripts are portable Node/npm commands; no PowerShell, Python, browser binary, proxy, GPU, API key or account is required to build. ARM builds were not tested.
+Version 0.8.0 was built in WSL (Ubuntu x64) with Node.js 24.19.0 and npm 11.17.0. Install Node.js from https://nodejs.org/ (Node 24 LTS recommended). The build scripts are portable Node/npm commands; no PowerShell, Python, browser binary, proxy, GPU, API key or account is required to build. ARM builds were not tested.
 
 Unzip the source archive into an empty directory, open that directory in a terminal, and run:
 
@@ -18,9 +18,15 @@ npm run zip
 
 `npm ci` downloads public packages from the official npm registry using `package-lock.json`. The WXT postinstall prepares local types. The optional esbuild native helper is a build tool, not extension runtime code. Do not run `npm update` or replace the lockfile when reproducing this release.
 
-Outputs are `dist/firefox-mv3/`, `dist/chrome-mv3/` and `dist/bilingual-lite-0.7.0-{firefox,chrome}.zip`. Compare extracted file contents rather than ZIP bytes, since archive timestamps may vary. Minification uses Vite; no obfuscation or remote execution is used. `web-ext` is pinned as a development tool for Mozilla validation and is not included in the installed extension.
+Outputs are `dist/firefox-mv3/`, `dist/chrome-mv3/` and `dist/bilingual-lite-0.8.0-{firefox,chrome}.zip`. Compare extracted file contents rather than ZIP bytes, since archive timestamps may vary. Minification uses Vite; no obfuscation or remote execution is used. `web-ext` is pinned as a development tool for Mozilla validation and is not included in the installed extension.
 
 PNG icons and legal texts are included in the source archive. `assets/icon.svg` is the original editable artwork. Regenerating PNGs is optional (`node scripts/create-icons.mjs`, with Playwright Chromium installed or `TEST_BROWSER_PATH` set), and is not part of the release build. The build records actually included npm runtime modules under `.wxt/license-audit/`; `npm run audit:licenses` regenerates their notices, module hashes and exact source snapshots. A new runtime dependency fails this audit pending license review.
+
+## Local OCR assets
+
+The source archive contains the original PP-OCRv6 Small ONNX weights and ONNX Runtime Web 1.31.1 under `third-party/ocr/`. Its README links to the pinned distributions and runtime source. Before build, zip or development, `scripts/prepare-ocr.mjs` verifies four SHA-256 values, copies both models and WASM unchanged, and replaces the unused dynamic module import in the bundled JS loader with an error. The worker source lives in `public/ocr/worker.mjs`. No model or executable code is downloaded at run time.
+
+The extension CSP allows the packaged WebAssembly module. Firefox starts a dedicated worker from its background page. Chrome adds the offscreen permission and uses `ocr-host.html` to host the worker. Only the optional local mode starts recognition. The worker terminates after 20 seconds of inactivity.
 
 ## Functional review without a paid API account
 
@@ -34,9 +40,10 @@ PNG icons and legal texts are included in the source archive. `assets/icon.svg` 
 8. Select text on `/`, right-click and choose “双语轻译：翻译选中文本”. Confirm only the selected text appears in the separate result panel, the page translation stays off, and Close/Esc removes the panel. Open the action popup repeatedly and check the heading, current-page actions and “完整设置” link.
 9. Open `/social`, a synthetic social-feed fixture with X-style DOM selectors. In scrolling and whole-page modes, check Korean/Japanese bodies and a short reply; author names, dates and counters should remain outside the translations. Switch translated-only and confirm the metadata stays visible. The displayed Chinese strings are deterministic mock output.
 10. On `/manga`, translate the full image and a crop, then use “清空译文”. Both overlays should disappear and calibration controls become unavailable. Translating again sends a new request. “清除遮罩／恢复遮罩” only hides/shows retained results.
-11. Close translation and confirm original content is restored. Ctrl+C stops the fixture server. No API key, account or payment is needed for this local workflow.
+11. In Options choose “图片翻译 → 翻译方式 → 本地 OCR + 文本翻译”, save and repeat the full and crop tests on `/manga`. The text endpoint receives recognized text, with no image or coordinates. A blank image causes no translation request. Switching back to vision mode restores the image service settings.
+12. Close translation and confirm original content is restored. Ctrl+C stops the fixture server. No API key, account or payment is needed for this local workflow.
 
-These fixtures exercise actual extension networking, rendering and settings, but do not test a third-party model's translation quality. Real inference requires a user's BYOK service account; no credentials are distributed with the source or binary. If reviewers require live-service testing, the publisher must supply any temporary restricted credentials privately through AMO, never inside the public package.
+These fixtures exercise actual extension networking, rendering and settings, but do not test a third-party model's translation quality. The bundled recognizer runs locally. Real translation requires the user's chosen text or vision service; no credentials are distributed with the source or binary. If reviewers require live-service testing, the publisher must supply any temporary restricted credentials privately through AMO, never inside the public package.
 
 In Options, test “悬浮工具大小” at 75%, 100% and 150% and inspect an already-open page. Under “自定义翻译提示词”, edit the three tasks, save and verify existing translations are cleared without additional requests. New translation requests use the matching task; restore defaults to reset all three. The mock server still returns synthetic text and does not evaluate translation style.
 
@@ -47,6 +54,8 @@ On desktop pages, right-click the floating controls panel (or its collapsed “�
 On mobile, tap “译 → 选图” and tap an image to open tools. A long press should retain the native save menu. Use “译 → 更多” or the desktop right-click menu to exclude the current host, reload, then remove the host from Options and check the existing page.
 
 Run `node scripts/controls-test.mjs` with a Playwright Chromium installation or `TEST_BROWSER_PATH` set to Chrome for Testing. This exercises two independent mock endpoints, selection and manual entry, exclusion synchronization, reload, removal and one-shot image picking. For the full desktop browser suites, see `scripts/browser-test.mjs` and `scripts/firefox-test.mjs`. Use disposable browser profiles and OpenSSL. The Firefox UI suite needs a dedicated geckodriver binary. In Firefox 162 set `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` for that isolated test process only.
+
+Run `node scripts/ocr-test.mjs firefox` and `node scripts/ocr-test.mjs chrome` after building. Set `GECKODRIVER_PATH`, `TEST_FIREFOX_PATH` and `TEST_BROWSER_PATH` to the browser tooling described above. These tests run both bundled models, check full-image and crop placement, enforce text-only requests and verify that a blank image sends no translation request.
 
 ## Optional paid text smoke test
 
@@ -69,12 +78,12 @@ For manual Android review, forward the review server with `adb -s <serial> rever
 
 ## Submission context
 
-- Minimum desktop Firefox 140 and Android Firefox 142, with built-in consent for `websiteContent` and `authenticationInfo`. Submit 0.7.0 as an update to the existing add-on and verify AMO lists Android compatibility as well as desktop. The manifest already declares `gecko_android`; AMO derives its Android range from that declaration ([Mozilla compatibility guidance](https://extensionworkshop.com/documentation/publish/version-compatibility/)). The full Android emulator run was for v0.6.0. Version 0.7.0 was tested on a physical phone with Android 17 and Firefox 162 using a local fixture that served the built content script with a mock runtime. The phone did not run an installed v0.7.0 add-on.
+- Minimum desktop Firefox 140 and Android Firefox 142, with built-in consent for `websiteContent` and `authenticationInfo`. Submit 0.8.0 as an update to the existing add-on and verify AMO lists Android compatibility as well as desktop. The manifest already declares `gecko_android`; AMO derives its Android range from that declaration ([Mozilla compatibility guidance](https://extensionworkshop.com/documentation/publish/version-compatibility/)). The 0.8.0 release tests used desktop browsers only. The full Android emulator run was for v0.6.0. Version 0.7.0 was tested on a physical phone with Android 17 and Firefox 162 using a local fixture that served the built content script with a mock runtime. The phone did not run an installed v0.7.0 add-on.
 - Broad HTTP(S) host access supports content scripts, user-configurable HTTPS APIs and cross-origin image downloads. Actual remote API and image-download requests require HTTPS; loopback HTTP is allowed for local services. Page content is sent only when translation is enabled or invoked.
 - Pixiv request header adjustment is limited to extension-initiated HTTPS GET requests to `pximg.net`; it sends only the constant `https://www.pixiv.net/` origin as Referer and no site cookies.
 - No analytics, remote scripts, native messaging, downloaded model execution or image inpainting. Model outputs are validated and inserted as text, never executable HTML.
 - Private browsing is disabled for this release to avoid mixing in-memory translation caches across private and normal windows.
 - Starting with 0.3.2, the Firefox extension ID is `{cfc2c8e0-b3a6-45b3-9496-56c70387c2bb}`. This is a new add-on identity, not an update identity for 0.3.0/0.3.1. Keep this new ID stable for all subsequent store updates; settings under the previous identity are not migrated automatically.
-- The installable ZIP contains only runtime files, icons and privacy/license resources. Submission instructions, test fixtures, audit material and third-party source snapshots are in the **separate source archive**, not the installed extension.
+- The installable ZIP contains runtime files, bundled models, icons and privacy/license resources. Submission instructions, test fixtures, audit material and third-party source snapshots are in the **separate source archive**, not the installed extension.
 
 Official source requirements: https://extensionworkshop.com/documentation/publish/source-code-submission/

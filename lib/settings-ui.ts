@@ -29,6 +29,17 @@ export async function mountSettings() {
           </div>
         </section>
         <section><h3>图片翻译</h3>
+          <label>翻译方式<select name="imageMode" aria-describedby="image-mode-help">
+            <option value="vision">视觉模型 · 发送图片</option>
+            <option value="local">本地 OCR + 文本翻译</option>
+          </select></label>
+          <div id="image-mode-help" hidden>
+            <strong>PP-OCRv6 Small · 已内置</strong>
+            <p>在本机识别整图或框选区域，用文本模型翻译。原图和坐标不发给翻译服务。</p>
+            <p>识别出的文字、文本提示词、作品背景和相关术语会发往文本服务，可能计费。识别失败不会自动上传图片。</p>
+            <p>首次识别需加载模型。视觉服务设置会保留，切回后可继续使用。</p>
+          </div>
+          <fieldset id="vision-settings">
           <label class="check"><input type="checkbox" id="share-endpoint" checked>共用文本的 API 地址和 Key</label>
           <div id="image-service" hidden>
             <label>API 地址<input name="imageBaseUrl" type="url" placeholder="https://example.com/v1" required autocomplete="off" spellcheck="false"></label>
@@ -42,6 +53,7 @@ export async function mountSettings() {
             <p id="image-message" role="status"></p>
           </div>
           <p>整图和框选需要支持图片输入的模型。部分服务不标注视觉能力。</p>
+          </fieldset>
         </section>
       </div>
       <div class="grid basic">
@@ -79,6 +91,14 @@ export async function mountSettings() {
     mountPromptSettings(section('prompt-settings'),report)
   ]);
   const share=form.querySelector<HTMLInputElement>('#share-endpoint')!;
+  const imageMode=form.querySelector<HTMLSelectElement>('[name=imageMode]')!;
+  const vision=form.querySelector<HTMLFieldSetElement>('#vision-settings')!;
+  function syncMode(){
+    const local=imageMode.value==='local';
+    vision.hidden=vision.disabled=local;
+    section('image-mode-help').hidden=!local;
+  }
+  imageMode.addEventListener('change',syncMode);
   const field=(name:string)=>form.elements.namedItem(name) as HTMLInputElement|HTMLSelectElement;
   const endpoint=(kind:'text'|'image'):Endpoint=>kind==='image'
     ? {baseUrl:field('imageBaseUrl').value,apiKey:field('imageApiKey').value}
@@ -112,12 +132,15 @@ export async function mountSettings() {
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     try {
+      const local=imageMode.value==='local';
+      const previous=local?await getSettings():undefined;
       await saveSettings({
-        ...endpoint('text'), imageEndpoint:share.checked?undefined:endpoint('image'),
-        targetLang:field('targetLang').value, textModel:field('textModel').value, visionModel:field('visionModel').value,
+        ...endpoint('text'), imageMode:local?'local':'vision',
+        imageEndpoint:previous?previous.imageEndpoint:share.checked?undefined:endpoint('image'),
+        targetLang:field('targetLang').value, textModel:field('textModel').value, visionModel:previous?.visionModel??field('visionModel').value,
         maxOutputTokens:outputTokenLimit(field('maxOutputTokens').value)
       });
-      if(share.checked) field('imageBaseUrl').value=field('imageApiKey').value='';
+      if(!local&&share.checked) field('imageBaseUrl').value=field('imageApiKey').value='';
       report('已保存到本机。');
     } catch(e) { report(e); }
   });
@@ -129,6 +152,6 @@ export async function mountSettings() {
       field('imageBaseUrl').value=imageEndpoint.baseUrl;
       field('imageApiKey').value=imageEndpoint.apiKey;
     }
-  } catch(e) { report(e); } finally { syncSharing();form.inert=false; }
+  } catch(e) { report(e); } finally { syncSharing();syncMode();form.inert=false; }
   for(const result of await sections) if(result.status==='rejected') report(result.reason);
 }

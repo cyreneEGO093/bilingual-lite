@@ -8,29 +8,97 @@ export function createFloatingControls(){
   const root=host.attachShadow({mode:'open'});
   root.innerHTML=`<style>
     :host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}
-    .panel{max-width:100%;padding:6px;border:1px solid #d5e4d7;border-radius:16px;background:#f8fbf8;box-shadow:0 3px 16px #0003;overflow:auto}
-    .row{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px}
-    button,select{font:14px system-ui;cursor:pointer;min-height:42px;max-width:100%;border:1px solid #cdd7cc;border-radius:20px;padding:10px 12px;background:#fff;color:#243c32}
-    button:focus-visible,select:focus-visible{outline:2px solid #d89017;outline-offset:-2px}button:disabled,select:disabled{opacity:.55}
-    #text-toggle,#controls-expand{background:#245d48;color:white;border-color:#245d48}
-    .small{min-width:36px;padding:6px;font-size:12px}#controls-move,#controls-expand{touch-action:none;user-select:none}#controls-move{cursor:move}
-    #controls-expand{display:block;margin-left:auto;width:48px;height:48px;padding:0;border-radius:50%;box-shadow:0 3px 16px #0003;font-size:20px}
+    .panel{
+      width:344px;max-width:100%;padding:9px 9px 5px;border:1px solid #cfdfd8;border-radius:16px;
+      background:#fff;box-shadow:0 4px 18px #153e3021,0 1px 3px #153e300d;overflow:auto;
+      font:14px/1.4 system-ui,sans-serif;container-type:inline-size;direction:ltr;color-scheme:light
+    }
+    button,select{
+      font:inherit;cursor:pointer;min-width:0;min-height:38px;max-width:100%;border:0;border-radius:9px;
+      padding:5px 8px;background:transparent;color:#27483d;display:flex;align-items:center;justify-content:center;
+      gap:5px;overflow-wrap:anywhere;margin:0
+    }
+    button:focus-visible,select:focus-visible{outline:2px solid #d89017;outline-offset:-2px}
+    button:disabled,select:disabled{opacity:.55;cursor:default}
+    svg{
+      display:block;width:17px;height:17px;pointer-events:none;flex-shrink:0;
+      fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round
+    }
+    .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:7px}
+    .scope{position:relative;display:flex;min-width:0}
+    .scope svg{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:15px;color:#476459}
+    #text-scope{appearance:none;width:100%;padding:5px 26px 5px 8px;text-align:center;text-align-last:center}
+    #text-scope,#text-mode{background:#eff5f1;border:1px solid #dee9e2}
+    #text-toggle,#controls-expand{background:#1d634e;color:white;font-weight:600}
+    #text-mode{grid-column:1/-1}
+    #text-retry{grid-column:1/-1;color:#8a4d10;background:#fff6e5}
+    @container (min-width:20em){
+      .main:has(#text-mode:not([hidden])){grid-template-columns:1fr 1.12fr .82fr;gap:5px}
+      .main:has(#text-mode:not([hidden])) button{padding-inline:4px}
+      .main:has(#text-mode:not([hidden])) #text-scope{padding-inline:4px 22px}
+      .main:has(#text-mode:not([hidden])) .scope svg{right:6px}
+      #text-mode{grid-column:auto}
+    }
+    .tools{display:flex;align-items:center;gap:2px;margin-top:7px;padding-top:4px;border-top:1px solid #e5eee9}
+    .tools button{padding:4px 6px;min-height:34px;font-size:13px}
+    .tools svg{color:#437361}
+    .tools .action{flex:1 0 auto;white-space:nowrap}
+    #images-page{flex-shrink:1;white-space:normal}
+    #images-page span{min-width:0}
+    #images-page[data-running]{padding-inline:2px}
+    #images-page[data-running] svg{display:none}
+    .tools .utility{flex:0 0 34px;padding:0}
+    .tools .utility svg{width:19px;height:19px;color:#536d64}
+    #controls-move,#controls-expand{touch-action:none;user-select:none}
+    #controls-move{cursor:grab}
+    #controls-move:active{cursor:grabbing}
+    .divider{height:18px;border-left:1px solid #d9e5de;margin:0 3px}
+    #controls-expand{display:block;margin-left:auto;width:48px;height:48px;padding:0;border-radius:50%;box-shadow:0 3px 16px #0003;font:600 20px system-ui}
+    @media(hover:hover){
+      .tools button:enabled:hover,#text-mode:hover,#text-scope:enabled:hover{background:#e4f1e9;color:#164c39}
+      #text-toggle:hover,#controls-expand:hover{background:#144f3e}
+    }
+    .tools button:active,#controls-more[aria-expanded=true]{background:#dcece2}
     p{position:absolute;bottom:100%;right:0;pointer-events:none;font:13px/1.5 system-ui;width:max-content;max-width:min(280px,calc(100vw - 24px));margin:0 0 8px;overflow-wrap:anywhere;background:#fff;color:#243c32;border-radius:10px;padding:10px;box-shadow:0 2px 16px #0002}p:empty{display:none}
-    .menu{position:fixed;z-index:1;min-width:112px;padding:4px;border:1px solid #cdd7cc;border-radius:10px;background:#f8fbf8;box-shadow:0 4px 16px #0003}
-    .menu button{display:block;width:100%;min-height:34px;padding:6px 12px;border:0;border-radius:7px;background:transparent;text-align:left;font:13px system-ui;color:#243c32;white-space:nowrap}
+    .menu{position:fixed;z-index:1;min-width:112px;max-width:calc(100vw - 24px);padding:4px;border:1px solid #cfdfd8;border-radius:12px;background:#fff;box-shadow:0 4px 16px #153e3026}
+    .menu button{display:block;width:100%;min-height:34px;padding:6px 12px;border:0;border-radius:7px;background:transparent;text-align:left;font:13px system-ui;color:#243c32;white-space:normal}
     .menu button:hover,.menu button:focus-visible{background:#e3eee6}
-    #images-pick,#controls-more{display:none}
-    .menu{max-width:calc(100vw - 24px)}.menu button{white-space:normal}.menu small{display:block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#526e5e}
-    @media(any-pointer:coarse),(max-width:600px){#images-pick,#controls-more{display:block}.menu button{min-height:44px;font-size:14px}}
-    @media(pointer:coarse),(max-width:600px){button,select{min-height:44px;font-size:16px}.small{min-width:44px}#images-page{display:none}}
-  </style><p role="status" aria-live="polite"></p><div class="panel" id="controls-panel"><div class="row">
-    <select id="text-scope" aria-label="网页翻译范围"><option value="viewport">滚动翻译</option><option value="page">整页翻译</option></select>
-    <button id="text-toggle" title="Alt+Shift+T">译 · 开启翻译</button><button id="text-mode" hidden>仅看译文</button><button id="text-retry" hidden>重试未完成</button>
-    <button id="images-page" title="逐张翻译当前已加载的图片，可能增加 API 用量；再次点击停止">翻译整页图片</button>
-    <button id="images-pick" title="点选一张图片打开工具栏">选图</button>
-    <button id="controls-more" class="small" aria-label="更多悬浮窗操作" aria-haspopup="menu" aria-expanded="false" aria-controls="controls-menu">更多</button>
-    <button id="controls-move" class="small" title="拖动移动；方向键微调" aria-label="移动翻译工具">⠿</button><button id="controls-collapse" class="small" aria-label="收起翻译工具">收起</button>
-  </div></div><button id="controls-expand" hidden aria-label="展开翻译工具" aria-controls="controls-panel" aria-expanded="false" title="点击展开；拖动移动">译</button>
+    .menu small{display:block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#526e5e}
+    @media(pointer:coarse),(max-width:600px){
+      .panel{width:306px}
+      button,select,.menu button,.tools button{min-height:44px;font-size:15px}
+      .tools .utility{flex-basis:44px}
+      #images-page{display:none}
+    }
+    @container (max-width:17em){
+      .tools .action svg{display:none}
+      .tools button{padding:3px}
+      .divider{margin:0}
+    }
+    @container (max-width:15em){
+      .main{grid-template-columns:minmax(0,1fr)}
+      .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+      .divider{display:none}
+    }
+  </style><p role="status" aria-live="polite"></p><div class="panel" id="controls-panel">
+    <div class="main">
+      <div class="scope">
+        <select id="text-scope" aria-label="网页翻译范围"><option value="viewport">滚动翻译</option><option value="page">整页翻译</option></select>
+        <svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="1.8"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <button id="text-toggle" title="Alt+Shift+T">译 · 开启翻译</button>
+      <button id="text-mode" hidden>仅看译文</button>
+      <button id="text-retry" hidden>重试未完成</button>
+    </div>
+    <div class="tools">
+      <button class="action" id="images-page" title="逐张翻译当前已加载的图片，可能增加 API 用量；再次点击停止"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="1.8"><path d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l5-5 4 4 4-5 5 6M11 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0"/></svg><span>翻译整页图片</span></button>
+      <button class="action" id="images-pick" title="点选一张图片打开工具栏"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="1.8"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m2-11 11 4-5 2-2 5Z"/></svg>选图</button>
+      <button class="action" id="controls-more" aria-label="更多悬浮窗操作" aria-haspopup="menu" aria-expanded="false" aria-controls="controls-menu"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3.5"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>更多</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button class="utility" id="controls-move" title="拖动移动，方向键微调" aria-label="移动翻译工具"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3.2"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/></svg></button>
+      <button class="utility" id="controls-collapse" title="收起翻译工具" aria-label="收起翻译工具"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M5 8l7 7 7-7"/></svg></button>
+    </div>
+  </div><button id="controls-expand" hidden aria-label="展开翻译工具" aria-controls="controls-panel" aria-expanded="false" title="点击展开；拖动移动">译</button>
   <div id="controls-menu" class="menu" role="menu" hidden>
     <button id="controls-hide" type="button" role="menuitem">暂时隐藏<small>刷新页面后恢复</small></button>
     <button id="controls-exclude" type="button" role="menuitem">在此网站不再显示悬浮窗<small></small></button>

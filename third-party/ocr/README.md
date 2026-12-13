@@ -1,0 +1,7 @@
+# Local OCR binaries
+
+The build reads these pinned artifacts without downloading or executing anything from a model provider. See `scripts/prepare-ocr.mjs` for SHA-256 pins and the one build-time change to the JavaScript loader. The WASM loader is embedded. The unused external JavaScript module import is replaced with an error. The model files and WASM are unmodified.
+
+- [ONNX Runtime Web 1.31.1](https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz), files under package/dist, npm integrity `sha512-5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==`. [Upstream source and build instructions](https://github.com/microsoft/onnxruntime/tree/v1.31.1/js/web). MIT, with third-party notices.
+- [RapidAI/RapidOCR v3.9.2 model repository](https://www.modelscope.cn/models/RapidAI/RapidOCR), Apache-2.0 per the included model card. [Detector](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx) and [recognizer](https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx). The character table is in the recognizer's metadata.
+- See `public/legal/ocr/` for notices. Line grouping follows [JHenTai-Babel](https://github.com/cyreneEGO093/JHenTai-Babel/blob/v8.0.18-babel.1/lib/src/translation/local_ocr.dart), adapted to TypeScript for this GPL-3.0-only project. No OpenCV, external scripts or proprietary translation credentials are required for local recognition.

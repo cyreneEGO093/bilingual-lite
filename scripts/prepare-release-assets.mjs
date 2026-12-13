@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import './prepare-ocr.mjs';
 import { readFile, writeFile, copyFile, mkdir } from 'node:fs/promises';
 await mkdir('public/legal',{recursive:true});
 await copyFile('LICENSE','public/legal/LICENSE.txt');

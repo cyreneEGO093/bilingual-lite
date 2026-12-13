@@ -1,20 +1,21 @@
 # 发布检查：来源、许可证与 AMO
 
-初始来源检查：2026-09-30；本次运行时、构建和交互复核：0.7.0 / 2026-12-13。范围：本地 Git 仓库、锁定依赖、实际构建模块、Chrome / Firefox 安装产物。以下是工程审计结果，不能替代 Mozilla 最终审核或对所有互联网代码进行相似性比对。
+初始来源检查：2026-09-30；本次运行时、构建和交互复核：0.8.0 / 2026-12-13。范围：本地 Git 仓库、锁定依赖、实际构建模块、Chrome / Firefox 安装产物。以下是工程审计结果，不能替代 Mozilla 最终审核或对所有互联网代码进行相似性比对。
 
 ## 代码与素材来源
 
 | 内容 | 检查结果 | 发布处理 |
 |---|---|---|
-| `lib/`、`entrypoints/`、本项目脚本及测试 | 项目开发中逐步实现；导入、版权注记、外部链接检索未发现复制其他漫画／网页翻译项目的实现 | 发布为 GPL-3.0-only，保留项目版权与 SPDX 标识 |
+| `lib/`、`entrypoints/`、本项目脚本及测试 | 本版在已有翻译流程上增加本地识别。竖排文字分组参考 JHenTai-Babel 的 combineOcrLines，来源见 third-party/ocr/README.md | 发布为 GPL-3.0-only，保留项目版权与 SPDX 标识 |
 | WXT 0.21.4 | 构建产物包含运行时及框架生成的入口代码；npm 声明 MIT，上游发布标签对应 `8fea9b4837282f4ad2a0d085ced6bee1a7de08fb` | 附原 MIT 版权和许可全文；源码包包含对应 TypeScript 源码及实际使用模块 |
 | `@wxt-dev/browser` 0.3.4 | 构建产物包含跨浏览器 API 选择器；同一 WXT 仓库，npm 声明 MIT，源码直接为 JavaScript | 附原 MIT 许可及精确 npm 源码快照 |
 | Vite、TypeScript、Vitest、Playwright、web-ext 等 | 构建、测试或审查工具；未整体装入扩展。Vite 的旧版 modulepreload 运行时补丁已关闭，支持范围内浏览器原生提供该能力 | 锁文件和依赖清单用于复现；不把开发工具二进制或 node_modules 发给用户 |
 | 原创图标、合成漫画测试图、演示页面 | 图标为本项目手工 SVG 路径，没有图标库、商标或字体文件；测试 SVG 及 PNG 来自项目自建图形 | 原始可编辑文件随源码，GPL-3.0-only |
 | manga-translator-ui | 仅在研究文档讨论其架构；源码树没有引入该项目模块、模型、Qt/Python 应用或下载的参考文件 | 不作为本扩展依赖或代码来源；不能把“架构参考”视为获得其代码／模型许可 |
-| RapidOCR / ONNX 实验 | 仅保留本项目编写的可选基准脚本；Python 环境、权重和用户漫画未进入 Git 发布内容 | 不打包 OCR 依赖和样图；安装包不执行 Python |
+| ONNX Runtime Web 1.31.1 | 随包提供 WASM 及 JS 加载器，构建时移除未使用的外部模块加载分支 | MIT 及第三方声明随包保留。原始文件、校验值与上游链接随源码提供 |
+| PP-OCRv6 Small | 检测和识别模型来自 RapidAI/RapidOCR v3.9.2，模型卡标注 Apache-2.0 | 随包提供模型卡及许可证，权重未经修改。模型和运行库均由 `scripts/prepare-ocr.mjs` 校验 |
 
-实际纳入构建的 npm 运行时共 **2 个包、8 个模块**，均为 MIT。详见 `licenses/runtime-inventory.json`（版本、文件及 SHA-256）和 `THIRD_PARTY_NOTICES.txt`。框架生成的入口也属于 WXT，源码在第三方源代码快照内。
+本地 OCR 组件通过静态资源单独纳入，清单见 [third-party/ocr/README.md](third-party/ocr/README.md)。由 WXT 打包进脚本的 npm 运行时共 **2 个包、8 个模块**，均为 MIT。详见 `licenses/runtime-inventory.json`（版本、文件及 SHA-256）和 `THIRD_PARTY_NOTICES.txt`。框架生成的入口也属于 WXT，源码在第三方源代码快照内。
 
 完整锁文件有 **533 条依赖记录**，包含平台可选包及构建／测试传递依赖；并非 533 个运行时库。`licenses/dependency-inventory.json` 记录其声明许可证。开发工具中有 MPL-2.0（Mozilla 审查工具）、Python-2.0（argparse）、双许可证等；这些工具并未分发进安装包，其许可证不会仅因构建／检查本项目就变成本项目整体许可证。不要把此结论扩展为允许将它们直接复制进运行时。`winreg` 的锁文件仅笼统声明 BSD，属于未打包的 web-ext 开发依赖，而不是已核准的运行时组件。
 
@@ -26,23 +27,25 @@ MIT 允许使用、修改与再分发，条件是保留相关版权与许可通�
 - MIT 许可和项目 GPL 全文随安装包分发，隐私说明可从设置页打开。
 - 默认图片模型为 `deepseek/deepseek-v4.1-flash`。2026-09-30 的免费模型目录查询记录声明了图像输入及结构化输出能力；0.6.2 重新查询的目录仍声明视觉及结构化输出，并通过两批真实文本请求；未重跑真实图片推理，这不保证所有路由或内容的可用性及质量。已有用户主动保存的模型不覆盖，新安装／缺省配置使用默认值。
 - 新增原创图标，安装包包含 16 / 32 / 48 / 96 / 128px；256 / 512px 和 SVG 位于源码／商店资料，不增加安装包负担。
-- Firefox 140+ 使用内置数据传输同意声明，Android 最低版本为 142。0.6.0 已在 Android 14 模拟器 / Firefox 157 完成实际扩展验收，0.7.0 在实体手机的 Firefox 162 上使用本地页面及模拟后台验证了内容脚本的触控交互。移动端改动不新增权限、运行时依赖或数据采集；仍需在 AMO 提交对应更新并核对 Android 兼容性。
+- Firefox 140+ 使用内置数据传输同意声明，Android 最低版本为 142。0.6.0 已在 Android 14 模拟器 / Firefox 157 完成实际扩展验收，0.7.0 在实体手机的 Firefox 162 上使用本地页面及模拟后台验证了内容脚本的触控交互。本次 0.8.0 未安装到手机验证。仍需在 AMO 提交对应更新并核对 Android 兼容性。
 - 设置页采用静态 HTML 模板并单独控制 Popup 按钮，消除动态 innerHTML 检查警告；模型输出仍通过 textContent 渲染。
 - 禁用隐私窗口运行，避免普通与隐私窗口共享后台原文缓存。
 - 远程图片下载限定 HTTPS，拒绝重定向，省去具体页面来源；本机回环 HTTP 仍支持。Pixiv 下载只附固定来源，不携带网站 Cookie 或 API Key。
-- 安装包不含 README、交付说明、测试、审计报告、源码快照、OCR、浏览器测试环境或用户漫画。它们仅出现在单独源码／商店资料包中，或留在本地测试临时目录直到清理。
+- 安装包不含 README、交付说明、测试、审计报告、源码快照、浏览器测试环境或用户漫画。它们仅出现在单独源码／商店资料包中，或留在本地测试临时目录直到清理。
 
 ## 检查与边界
 
-0.7.0 的 161 项自动测试通过。双端点和密钥隔离、模型选择、悬浮窗排除及快捷面板使用本机模拟服务检查。手机未安装本版扩展，测试覆盖原生图片菜单、选图、模拟译文和隐藏操作。Mozilla `web-ext 10.7.0` 检查为 **0 errors / 0 warnings / 0 notices**。依赖未改变，NPM 审计报告为历史记录。
+0.8.0 的 170 项自动测试通过。Firefox 和 Chrome 桌面端加载解压后的发布包，使用随包模型识别测试图片，覆盖英文整图、手动框选、日文竖排和空白图。模拟 API 检查了文字请求和两组凭证的隔离，未调用付费服务。Mozilla `web-ext 10.7.0` 检查为 **0 errors / 0 warnings / 0 notices**。NPM 审计报告为历史记录。
 
-独立源码副本在空目录中执行 `npm ci` 和 `npm run build`，Chrome、Firefox 各 **18 个安装文件逐字节一致**。文件 SHA-256、Mozilla 检查结果和依赖审计原始结果保存在 `store/REPRODUCIBILITY.json`、`store/AMO-LINT.json`、`store/NPM-AUDIT.json`；这些报告不进入安装包。
+独立源码副本在空目录中执行 `npm ci` 和 `npm run build`，Chrome 的 **30 个文件**与 Firefox 的 **27 个文件**分别与安装包逐字节一致。文件 SHA-256、Mozilla 检查结果和依赖审计原始结果保存在 `store/REPRODUCIBILITY.json`、`store/AMO-LINT.json`、`store/NPM-AUDIT.json`；这些报告不进入安装包。
 
 依赖扫描、模型目录查询及本地模拟验收不产生付费推理费用。0.6.2 的两批真实文本检查由 API 报告费用合计 $0.000220584，思考 Token 均为 0；汇总见 `store/LIVE-TEXT-CHECK.json`，不包含凭证或用户素材。正式提交前仍需提供真实发布者信息和可公开下载的该版本源码；如果 AMO 要求真实服务验证，测试凭证应私下提供，不能出现在公开包内。不存在“本地检查通过就保证商店批准”的承诺。
 
 AMO 的源码附件仅供审核员访问；GPL 对用户的源码提供义务需要另行履行。建议把本次源码 ZIP 与安装 ZIP 作为公开 Release 附件，并在商店描述链接到**这一版本的源码 ZIP**。参见 [Mozilla 源码提交要求](https://extensionworkshop.com/documentation/publish/source-code-submission/)、[数据同意机制](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/)、[附加组件政策](https://extensionworkshop.com/documentation/publish/add-on-policies/)。
 
 ## 与之前方案的差异
+
+0.8.0 默认保留视觉模型，选择本地识别后仅将识别结果及翻译所需文本配置交给文本服务。Firefox 的权限、扩展标识与数据类别不变。Chrome 新增 offscreen 权限创建隐藏的工作线程宿主页。两个浏览器的扩展页 CSP 均允许包内 WebAssembly。识别不下载远程代码或模型，失败时不切换服务。
 
 0.6.0 按用户要求取消桌面／移动端、展开／收起状态下的自动避让与输入时自动收起，新增图片工具栏手动拖动、75%–150% 悬浮工具缩放和三种翻译模式的自定义提示词。提示词是用户配置的数据，不是可执行代码；只发给用户设置的翻译服务。JSON 格式、坐标校验、关闭思考、1500 输出 Token 上限和并发限制保留。没有新增权限或依赖。已移除原自动避让算法和对应旧行为测试，新增配置与请求测试及浏览器交互回归。测试环境、SDK 和用户素材均不进入发布包。
 

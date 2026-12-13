@@ -1,6 +1,8 @@
 # Third-party sources
 
-These are unmodified upstream source snapshots for review and corresponding-source distribution. They are **MIT**, not newly authored GPL files. `licenses/WXT-MIT.txt` and the bundled `THIRD_PARTY_NOTICES.txt` retain their copyright and permission notice.
+These upstream materials retain their own licenses. The WXT components below use MIT. See `licenses/WXT-MIT.txt` and `THIRD_PARTY_NOTICES.txt` for copyright and permission notices.
+
+- [ocr/](ocr/README.md) contains the pinned ONNX Runtime Web loader and WASM, plus two PP-OCRv6 Small models. The build verifies each hash and removes support for external loader imports. See `public/legal/ocr/` for MIT and Apache-2.0 license texts and third-party notices.
 
 - `runtime/`: exact npm JavaScript modules that contribute code to the extension, copied by `scripts/audit-licenses.mjs`. Names, versions and SHA-256 hashes are recorded in `licenses/runtime-inventory.json`.
 - `wxt-source/`: preferred TypeScript source for WXT 0.21.4 from upstream tag `wxt-v0.21.4`, commit `8fea9b4837282f4ad2a0d085ced6bee1a7de08fb`. The source snapshot includes the package's source tree and package metadata; no website, sample artwork, or test media from upstream are redistributed.

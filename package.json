@@ -1,11 +1,13 @@
 {
   "name": "bilingual-lite",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "license": "GPL-3.0-only",
   "author": "Bilingual Lite contributors",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/prepare-release-assets.mjs",
+    "predev:firefox": "node scripts/prepare-release-assets.mjs",
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox --mv3",
     "prebuild": "node scripts/prepare-release-assets.mjs",

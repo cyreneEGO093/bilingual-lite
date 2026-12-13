@@ -3,6 +3,9 @@ node_modules/
 .output/
 # Root build output only: third-party runtime snapshots may contain dist/ sources.
 /dist/
+/public/ocr/*.onnx
+/public/ocr/*.wasm
+/public/ocr/ort.mjs
 test-results/
 playwright-report/
 .env*

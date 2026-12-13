@@ -15,8 +15,8 @@ import { contextImage, pageImages } from './image-targets';
 
 export interface ImageTransport {
   fetchImage(url:string,layout:ImageLayout):Promise<string>;
-  full(dataUrl:string):Promise<Bubble[]>;
-  snippet(dataUrl:string):Promise<Snippet>;
+  full(dataUrl:string,active:()=>boolean):Promise<Bubble[]>;
+  snippet(dataUrl:string,active:()=>boolean):Promise<Snippet>;
 }
 function signature(target:ImageTarget){const b=contentBox(target);return `${target instanceof HTMLImageElement?target.currentSrc:`${target.width}x${target.height}`}|${(b.w/b.h).toFixed(3)}`;}
 export function installImageUI(transport:ImageTransport,report:(text:string)=>void,onBatch:(state:ImageBatchState)=>void=()=>{}) {
@@ -63,9 +63,10 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
       const dataUrl=cached?undefined:await captureImage(target,transport.fetchImage,crop);
       if(!valid()||!active())return 'skipped';
       let bubbles:Bubble[];
-      if(crop){const result=await transport.snippet(dataUrl!);bubbles=result.translated.trim()?[{...result,bbox:[crop.top*1000,crop.left*1000,(crop.top+crop.height)*1000,(crop.left+crop.width)*1000]}]:[];}
-      else bubbles=cached??await transport.full(dataUrl!);
-      if(!valid())return 'skipped';
+      const currentJob=()=>valid()&&active();
+      if(crop){const result=await transport.snippet(dataUrl!,currentJob);bubbles=result.translated.trim()?[{...result,bbox:[crop.top*1000,crop.left*1000,(crop.top+crop.height)*1000,(crop.left+crop.width)*1000]}]:[];}
+      else bubbles=cached??await transport.full(dataUrl!,currentJob);
+      if(!currentJob())return 'skipped';
       if(cacheKey){if(fullCache.size>=50)fullCache.delete(fullCache.keys().next().value!);fullCache.set(cacheKey,bubbles);}
       if(!bubbles.length){if(!inBatch)report('所选图片中没有识别到可读对白。');return 'done';}
       const previous=overlayFor(target);

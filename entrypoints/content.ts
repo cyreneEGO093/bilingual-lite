@@ -11,6 +11,8 @@ import { validateOverlayStyle, type OverlayStyle } from '../lib/overlay-style';
 import { createFloatingControls } from '../lib/floating-controls';
 import { validateFloatingScale } from '../lib/floating-preferences';
 import { createSelectionUI } from '../lib/selection-ui';
+import { translateBlocks } from '../lib/ocr-translation';
+import type { OcrBlock } from '../lib/ocr-group';
 import '../lib/content.css';
 export default defineContentScript({
   matches: ['http://*/*','https://*/*'], runAt:'document_idle',
@@ -50,11 +52,31 @@ export default defineContentScript({
     scopeSelect.addEventListener('change',async()=>{
       try {const scope=scopeSelect.value as TextScope;await send({type:'setTextScope',scope});applyScope(scope);}catch(e){scopeSelect.value=translator.scope;showStatus(e instanceof Error?e.message:'翻译范围保存失败。');}
     });
+    async function localTranslation(dataUrl:string,active:()=>boolean){
+      const mode=await send<'vision'|'local'>({type:'getImageMode'});
+      if(!active())return [];
+      if(mode==='vision')return undefined;
+      if(mode!=='local')throw new Error('无法确认图片翻译方式，请重新保存设置。');
+      showStatus('正在本地识别文字…');
+      const blocks=await send<OcrBlock[]>({type:'recognizeImage',dataUrl});
+      if(!active()||!blocks.length)return [];
+      showStatus(`已识别 ${blocks.length} 个区域，正在翻译文字…`);
+      return translateBlocks(blocks,items=>send<TextResult[]>({type:'translateOcrText',items}),active);
+    }
+    const batchLabel=controls.imagesButton.querySelector('span')!;
     const images=installImageUI({
       fetchImage:(url,layout)=>send<string>({type:'fetchImage',url,layout}),
-      full:dataUrl=>send<Bubble[]>({type:'translateImage',dataUrl}),
-      snippet:dataUrl=>send<Snippet>({type:'translateSnippet',dataUrl})
-    },showStatus,state=>{controls.imagesButton.textContent=state.running?`${state.stopping?'停止中':'停止图片'} ${state.done+state.failed+state.skipped}/${state.total}`:'翻译整页图片';controls.imagesButton.disabled=state.running&&state.stopping;});
+      full:async(dataUrl,active)=>(await localTranslation(dataUrl,active))??send<Bubble[]>({type:'translateImage',dataUrl}),
+      snippet:async(dataUrl,active)=>{
+        const blocks=await localTranslation(dataUrl,active);
+        if(!blocks)return send<Snippet>({type:'translateSnippet',dataUrl});
+        return {original:blocks.map(b=>b.original).join('\n'),translated:blocks.map(b=>b.translated).join('\n')};
+      }
+    },showStatus,state=>{
+      controls.imagesButton.toggleAttribute('data-running',state.running);
+      batchLabel.textContent=state.running?`${state.stopping?'停止中':'停止图片'} ${state.done+state.failed+state.skipped}/${state.total}`:'翻译整页图片';
+      controls.imagesButton.disabled=state.running&&state.stopping;
+    });
     controls.imagesButton.addEventListener('click',()=>images.translatePage());
     controls.pickButton.addEventListener('click',()=>images.pick());
     let scaleRevision=0;

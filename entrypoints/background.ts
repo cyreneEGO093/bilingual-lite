@@ -13,6 +13,7 @@ import { getTranslationProfile } from '../lib/profile-preferences';
 import { getFloatingScale } from '../lib/floating-preferences';
 import { getFloatingSites, readSites, setFloatingSite } from '../lib/floating-sites';
 import { getCustomPrompts } from '../lib/prompt-preferences';
+import { recognizeImage } from '../lib/ocr-background';
 export default defineBackground(() => {
   // Chromium can prevent content scripts from reading local storage directly.
   browser.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
@@ -59,7 +60,7 @@ export default defineBackground(() => {
     }
   });
   browser.runtime.onMessage.addListener((message, sender, respond) => {
-    if (sender.id !== browser.runtime.id) return;
+    if (sender.id !== browser.runtime.id || message?.type==='offscreenOcr') return;
     (async () => {
       const trusted=sender.url?.startsWith(browser.runtime.getURL(''));
       if (message?.type === 'models' && trusted) return listModels(validateEndpoint(message.endpoint));
@@ -79,8 +80,17 @@ export default defineBackground(() => {
         await ensureImageAccess(message.url);
         return prepareRemoteImage(message.url,message.layout);
       }
-      if (message?.type === 'translateImage' && sender.tab) return translateImage(await getSettings(),message.dataUrl,await getTranslationProfile(),await getCustomPrompts());
-      if (message?.type === 'translateSnippet' && sender.tab) return translateSnippet(await getSettings(),message.dataUrl,await getTranslationProfile(),await getCustomPrompts());
+      if(sender.tab && message?.type==='getImageMode')return (await getSettings()).imageMode??'vision';
+      if(sender.tab && ['recognizeImage','translateOcrText','translateImage','translateSnippet'].includes(message?.type)){
+        const settings=await getSettings();
+        const localRequest=message.type==='recognizeImage'||message.type==='translateOcrText';
+        if((settings.imageMode==='local')!==localRequest)throw new Error('图片翻译方式已改变，请重新操作。');
+        if(message.type==='recognizeImage')return recognizeImage(message.dataUrl);
+        const profile=await getTranslationProfile(),prompts=await getCustomPrompts();
+        if(message.type==='translateOcrText')return translateText(settings,message.items,profile,prompts);
+        if(message.type==='translateImage')return translateImage(settings,message.dataUrl,profile,prompts);
+        return translateSnippet(settings,message.dataUrl,profile,prompts);
+      }
       throw new Error('未知请求。');
     })().then(data => respond({ ok: true, data }), error => respond({ ok: false, error: error instanceof Error ? error.message : '操作失败。', ...(error instanceof ApiError?{status:error.status}:{}), ...(error instanceof OutputFormatError?{code:error.code}:{}) }));
     return true;

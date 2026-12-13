@@ -31,5 +31,24 @@ if(dependencies.some(p=>p.license==='UNDECLARED'))throw new Error('Dependency wi
 await writeFile('licenses/dependency-inventory.json',JSON.stringify(dependencies,null,2)+'\n');
 const mit=await readFile('licenses/WXT-MIT.txt','utf8');
 const notice=`Bilingual Lite — third-party notices\n\nProject-specific code and original artwork: GPL-3.0-only; see LICENSE.\nThe following unmodified library code is included in the compiled extension.\nIts original copyright and MIT permission notice remain applicable.\n\n${[...packages.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`${p.name} ${p.version} — MIT`).join('\n')}\nUpstream: https://github.com/wxt-dev/wxt\nWXT release: https://github.com/wxt-dev/wxt/tree/8fea9b4837282f4ad2a0d085ced6bee1a7de08fb\nExact installed modules and hashes: licenses/runtime-inventory.json in source.\n\n${mit}`;
-await writeFile('THIRD_PARTY_NOTICES.txt',notice);
+const ocrNotice=`
+
+Local text recognition (separate from the npm inventory above)
+
+ONNX Runtime Web 1.31.1 — Microsoft Corporation, MIT.
+Source: https://github.com/microsoft/onnxruntime/tree/v1.31.1/js/web
+The packaged loader disables external JavaScript module imports.
+See legal/ocr/onnxruntime-LICENSE.txt and legal/ocr/onnxruntime-ThirdPartyNotices.txt.
+
+PP-OCRv6 Small detector and recognizer — RapidAI/RapidOCR v3.9.2.
+Source: https://www.modelscope.cn/models/RapidAI/RapidOCR
+Apache-2.0 as declared in the preserved model card.
+See legal/ocr/RapidOCR-LICENSE.txt and legal/ocr/RapidOCR-model-card.md.
+
+The source archive includes these notices under public/legal/ocr, the exact
+upstream files under third-party/ocr and hashes in scripts/prepare-ocr.mjs.
+Column grouping was adapted from JHenTai-Babel (GPL-3.0-only).
+https://github.com/cyreneEGO093/JHenTai-Babel/tree/v8.0.18-babel.1
+`;
+await writeFile('THIRD_PARTY_NOTICES.txt',notice+ocrNotice);
 console.log(`PASS license inventory: ${packages.size} MIT runtime packages, ${inventory.length} modules, ${dependencies.length} build/test/runtime package records. Notices and runtime source snapshots generated.`);

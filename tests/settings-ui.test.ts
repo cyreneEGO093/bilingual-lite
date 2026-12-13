@@ -41,6 +41,25 @@ async function setup(){
   document.body.innerHTML='<main id="app"></main>';
   await mountSettings();
 }
+it('keeps saved vision credentials while local OCR is enabled and ignores hidden drafts',async()=>{
+  api.get.mockResolvedValue({settings:{imageEndpoint:{baseUrl:'https://old.example/v1',apiKey:'saved'},visionModel:'old'}});
+  try{
+    await setup();
+    const mode=element<HTMLSelectElement>('[name=imageMode]');
+    expect(mode.value).toBe('vision');
+    input('imageBaseUrl').value='';
+    mode.value='local';mode.dispatchEvent(new Event('change'));
+    expect(element<HTMLFieldSetElement>('#vision-settings').disabled).toBe(true);
+    expect(element('#image-mode-help').hidden).toBe(false);
+    element<HTMLFormElement>('#services').requestSubmit();
+    await vi.waitFor(()=>expect(api.set).toHaveBeenCalled());
+    const value=api.set.mock.calls[0]![0];
+    expect(value.settings).toMatchObject({imageMode:'local',visionModel:'old',imageEndpoint:{baseUrl:'https://old.example/v1',apiKey:'saved'}});
+    api.get.mockResolvedValue(value);await setup();
+    expect(element<HTMLSelectElement>('[name=imageMode]').value).toBe('local');
+    expect(input('imageApiKey').value).toBe('saved');
+  }finally{api.get.mockResolvedValue({});}
+});
 it('selects an unannotated model, keeps manual edits and saves independent credentials',async()=>{
   await setup();
   element<HTMLInputElement>('#share-endpoint').click();

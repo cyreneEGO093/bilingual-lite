@@ -74,11 +74,28 @@ try {
   const page=await context.newPage();
   await page.goto(text+'/one');
   const controls=page.locator('[data-bl-owned=controls]');
+  const checkLayout=async narrow=>{
+    const {overflow,rows,toolHeights,hasBatch}=await controls.locator('#controls-panel').evaluate(panel=>{
+      const visible=Array.from(panel.querySelectorAll('button,select')).filter(el=>el.offsetWidth);
+      return {
+        overflow:[panel,...visible].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.id),
+        rows:visible.map(el=>Math.round(el.getBoundingClientRect().top)),
+        toolHeights:visible.filter(el=>el.closest('.tools')).map(el=>el.offsetHeight),
+        hasBatch:visible.some(el=>el.id==='images-page')
+      };
+    });
+    assert.deepEqual(overflow,[],'Floating control labels should fit');
+    assert.equal(new Set(rows).size,2,'Primary controls and tools should occupy two aligned rows');
+    assert.equal(hasBatch,!narrow);
+    assert.equal(toolHeights.length,narrow?4:5);
+    if(narrow)assert.ok(toolHeights.every(h=>h>=44),'Keep full touch targets on narrow screens');
+  };
   const corner=async()=>controls.evaluate(el=>{
     const {right,bottom}=el.getBoundingClientRect();
     return [Math.round(right),Math.round(bottom)];
   });
   await controls.waitFor();
+  await checkLayout(false);
   const initial=await corner();
   for(let i=0;i<3;i++){
     await controls.locator('#controls-collapse').click();
@@ -90,6 +107,7 @@ try {
   }
   await controls.locator('#text-toggle').click();
   await page.locator('.bl-translation').waitFor();
+  await checkLayout(false);
   await page.locator('img').hover();
   await page.locator('#full').click();
   await page.locator('.bubble').filter({hasText:'整图译文'}).waitFor();
@@ -145,6 +163,7 @@ try {
   await controls.waitFor();
   const narrow=await corner();
   await controls.locator('#controls-expand').click();
+  await checkLayout(true);
   assert.deepEqual(await corner(),narrow,'The wrapped panel should keep the initial compact corner');
   await controls.locator('#controls-collapse').click();
   assert.deepEqual(await corner(),narrow,'A narrow page returns to its initial compact position');
