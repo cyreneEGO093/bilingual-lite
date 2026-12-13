@@ -76,6 +76,7 @@ try{
   await go(`moz-extension://${uuid}/options.html`);
   await wait("return innerWidth>0&&document.querySelector('[name=baseUrl]')&&!document.querySelector('form').inert");
   assert.ok(await run('return document.documentElement.scrollWidth<=innerWidth'),'settings must fit the phone viewport');
+  await run("const m=document.querySelector('[name=imageMode]');m.value='vision';m.dispatchEvent(new Event('change'))");
   await run("document.querySelector('[name=baseUrl]').value=arguments[0];document.querySelector('[name=apiKey]').value='';document.querySelector('#models').click()",[`${base}/v1`]);
   await wait("return document.querySelector('#text-message').textContent.includes('连接成功')");
   await run("document.querySelector('#services').requestSubmit()");

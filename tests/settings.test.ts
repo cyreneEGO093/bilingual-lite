@@ -16,7 +16,7 @@ it('rejects insecure remote endpoints and URL credentials',()=>{
 });
 it('migrates old field names and preserves the existing key',async()=>{
   local.get.mockResolvedValue({settings:{endpoint:'https://example.com/v1',imageModel:'old-vision',language:'日本語',apiKey:'existing-key',textModel:'old-text'}});
-  expect(await getSettings()).toEqual({baseUrl:'https://example.com/v1',visionModel:'old-vision',targetLang:'日本語',apiKey:'existing-key',textModel:'old-text',maxOutputTokens:1500});
+  expect(await getSettings()).toEqual({imageMode:'local',baseUrl:'https://example.com/v1',visionModel:'old-vision',targetLang:'日本語',apiKey:'existing-key',textModel:'old-text',maxOutputTokens:1500});
 });
 
 it('persists a numeric output budget from form strings and restores it',async()=>{

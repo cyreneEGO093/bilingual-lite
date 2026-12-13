@@ -64,6 +64,8 @@ try {
   const worker=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker');
   const optionsUrl=`chrome-extension://${new URL(worker.url()).host}/options.html`;
   const options=await context.newPage(); await options.goto(optionsUrl,{waitUntil:'domcontentloaded',timeout:15000});
+  await options.locator('#services:not([inert])').waitFor();
+  await options.locator('[name=imageMode]').selectOption('vision');
   await options.locator('[name=baseUrl]').fill(`${base}/v1`);
   await options.locator('[name=apiKey]').fill('mock-key');
   await options.locator('#models').click();

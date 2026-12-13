@@ -62,6 +62,7 @@ try{
   await command('POST',`/session/${session}/moz/context`,{context:'content'});
   const handles=await command('GET',`/session/${session}/window/handles`);await command('POST',`/session/${session}/window`,{handle:handles.at(-1)});
   await wait("return !!document.querySelector('[name=textModel]')?.value");
+  await run("const m=document.querySelector('[name=imageMode]');m.value='vision';m.dispatchEvent(new Event('change'))");
   await run("document.querySelector('[name=baseUrl]').value=arguments[0];document.querySelector('[name=apiKey]').value='mock-key';document.querySelector('#models').click();",[`${base}/v1`]);
   await wait("return document.querySelector('#text-message').textContent.includes('连接成功')");
   await run("document.querySelector('#services').requestSubmit()");

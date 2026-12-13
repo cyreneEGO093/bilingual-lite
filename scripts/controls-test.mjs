@@ -48,6 +48,8 @@ try {
   const options=await context.newPage();
   await options.goto('chrome-extension://'+new URL(worker.url()).host+'/options.html');
   await options.locator('#services:not([inert])').waitFor();
+  assert.equal(await options.locator('[name=imageMode]').inputValue(),'local');
+  await options.locator('[name=imageMode]').selectOption('vision');
   await options.locator('#share-endpoint').uncheck();
   for(const [base,key,host,kind,query] of [
     ['baseUrl','apiKey',text,'text','models'],['imageBaseUrl','imageApiKey',image,'image','image-query']

@@ -30,8 +30,8 @@ export async function mountSettings() {
         </section>
         <section><h3>图片翻译</h3>
           <label>翻译方式<select name="imageMode" aria-describedby="image-mode-help">
-            <option value="vision">视觉模型 · 发送图片</option>
             <option value="local">本地 OCR + 文本翻译</option>
+            <option value="vision">视觉模型 · 发送图片</option>
           </select></label>
           <div id="image-mode-help" hidden>
             <strong>PP-OCRv6 Small · 已内置</strong>

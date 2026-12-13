@@ -26,13 +26,15 @@ PNG icons and legal texts are included in the source archive. `assets/icon.svg` 
 
 The source archive contains the original PP-OCRv6 Small ONNX weights and ONNX Runtime Web 1.31.1 under `third-party/ocr/`. Its README links to the pinned distributions and runtime source. Before build, zip or development, `scripts/prepare-ocr.mjs` verifies four SHA-256 values, copies both models and WASM unchanged, and replaces the unused dynamic module import in the bundled JS loader with an error. The worker source lives in `public/ocr/worker.mjs`. No model or executable code is downloaded at run time.
 
-The extension CSP allows the packaged WebAssembly module. Firefox starts a dedicated worker from its background page. Chrome adds the offscreen permission and uses `ocr-host.html` to host the worker. Only the optional local mode starts recognition. The worker terminates after 20 seconds of inactivity.
+The extension CSP allows the packaged WebAssembly module. Firefox starts a dedicated worker from its background page. Chrome adds the offscreen permission and uses `ocr-host.html` to host the worker. Recognition starts on demand in the default local mode. The worker terminates after 20 seconds of inactivity.
 
 ## Functional review without a paid API account
 
+Fresh installations default to local OCR with no dialog. Updating from a pre-0.8 profile opens the extension's options page once to disclose the new text routing. The dialog can restore vision mode and its saved service. When a tab cannot open, the pending notice appears on the next Options visit. No page content is sent by the notice.
+
 1. Run `node scripts/reviewer-server.mjs`. It binds only to `127.0.0.1:8787`.
 2. Load `dist/firefox-mv3/manifest.json` as a temporary extension using `about:debugging#/runtime/this-firefox`.
-3. In extension Options set API Endpoint to `http://127.0.0.1:8787/v1`, clear API Key, leave the default model names, and save.
+3. In extension Options set API Endpoint to `http://127.0.0.1:8787/v1`, clear API Key, leave the default model names, choose “视觉模型 · 发送图片” to test the vision service first, and save.
 4. Open `http://127.0.0.1:8787/`, enable scrolling or whole-page translation, switch bilingual/translated-only, and scroll. The local server returns clearly labelled synthetic translations.
 5. Open `http://127.0.0.1:8787/manga`, hover the image, test full translation, manual crop, clear/restore and move/resize handles. The toolbar can be manually dragged with its grip and collapsed with its button or Esc (Esc cancels selection first). `/mobile` exercises a fixed chat composer; `/mobile-manga` provides a responsive image for touch testing.
 6. Open `/batch` and click “翻译整页图片”. Check overlays on the eligible images, including images below the fold. Hidden/small images are skipped. Repeat without additional API requests; right-click an image and choose “双语轻译：翻译此图片” to test a single image. A running batch can be stopped with the same button.

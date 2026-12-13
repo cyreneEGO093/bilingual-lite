@@ -14,6 +14,7 @@ import { getFloatingScale } from '../lib/floating-preferences';
 import { getFloatingSites, readSites, setFloatingSite } from '../lib/floating-sites';
 import { getCustomPrompts } from '../lib/prompt-preferences';
 import { recognizeImage } from '../lib/ocr-background';
+import { queueOcrNotice } from '../lib/ocr-upgrade';
 export default defineBackground(() => {
   // Chromium can prevent content scripts from reading local storage directly.
   browser.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
@@ -22,6 +23,9 @@ export default defineBackground(() => {
     browser.contextMenus.create({id:'translate-selection',title:'双语轻译：翻译选中文本',contexts:['selection'],documentUrlPatterns:['http://*/*','https://*/*']});
   }).catch(()=>{});};
   browser.runtime.onInstalled.addListener(installMenus);
+  browser.runtime.onInstalled.addListener(({reason,previousVersion})=>{
+    if(reason==='update')void queueOcrNotice(previousVersion).catch(()=>{});
+  });
   browser.runtime.onStartup.addListener(installMenus);
   browser.contextMenus?.onClicked.addListener((info,tab)=>{
     if(tab?.id===undefined)return;
@@ -80,7 +84,7 @@ export default defineBackground(() => {
         await ensureImageAccess(message.url);
         return prepareRemoteImage(message.url,message.layout);
       }
-      if(sender.tab && message?.type==='getImageMode')return (await getSettings()).imageMode??'vision';
+      if(sender.tab && message?.type==='getImageMode')return (await getSettings()).imageMode??'local';
       if(sender.tab && ['recognizeImage','translateOcrText','translateImage','translateSnippet'].includes(message?.type)){
         const settings=await getSettings();
         const localRequest=message.type==='recognizeImage'||message.type==='translateOcrText';

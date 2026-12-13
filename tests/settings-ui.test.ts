@@ -8,6 +8,9 @@ it('saves the actual form and populates vision model choices',async()=>{
   document.body.innerHTML='<main id="app"></main>';
   await mountSettings();
   expect(document.querySelector('#show-controls')).toBeNull();
+  const mode=document.querySelector<HTMLSelectElement>('[name=imageMode]')!;
+  expect(mode.value).toBe('local');
+  mode.value='vision';mode.dispatchEvent(new Event('change'));
   expect((document.querySelector('[name=visionModel]') as HTMLInputElement).value).toBe('deepseek/deepseek-v4.1-flash');
   expect(document.querySelector('a[href="legal/privacy.html"]')).not.toBeNull();
   const budget=document.querySelector<HTMLInputElement>('[name=maxOutputTokens]')!;expect(budget.value).toBe('1500');budget.value='4096';
@@ -46,7 +49,8 @@ it('keeps saved vision credentials while local OCR is enabled and ignores hidden
   try{
     await setup();
     const mode=element<HTMLSelectElement>('[name=imageMode]');
-    expect(mode.value).toBe('vision');
+    expect(mode.value).toBe('local');
+    mode.value='vision';mode.dispatchEvent(new Event('change'));
     input('imageBaseUrl').value='';
     mode.value='local';mode.dispatchEvent(new Event('change'));
     expect(element<HTMLFieldSetElement>('#vision-settings').disabled).toBe(true);
@@ -62,6 +66,8 @@ it('keeps saved vision credentials while local OCR is enabled and ignores hidden
 });
 it('selects an unannotated model, keeps manual edits and saves independent credentials',async()=>{
   await setup();
+  const mode=element<HTMLSelectElement>('[name=imageMode]');
+  mode.value='vision';mode.dispatchEvent(new Event('change'));
   element<HTMLInputElement>('#share-endpoint').click();
   input('apiKey').value='text-only';
   input('imageBaseUrl').value='https://vision.example/v1/';
@@ -81,12 +87,13 @@ it('selects an unannotated model, keeps manual edits and saves independent crede
   expect(select.selectedIndex).toBe(0);
   element<HTMLFormElement>('#services').requestSubmit();
   await vi.waitFor(()=>expect(api.set).toHaveBeenCalledWith({settings:expect.objectContaining({
-    visionModel:'manual',apiKey:'text-only',imageEndpoint:{baseUrl:'https://vision.example/v1',apiKey:'vision-only'}
+    imageMode:'vision',visionModel:'manual',apiKey:'text-only',imageEndpoint:{baseUrl:'https://vision.example/v1',apiKey:'vision-only'}
   })}));
   api.get.mockResolvedValueOnce({}); // scope
   const saved=api.set.mock.calls[0]![0];
   api.get.mockResolvedValue(saved);
   await setup();
+  expect(element<HTMLSelectElement>('[name=imageMode]').value).toBe('vision');
   expect(element<HTMLInputElement>('#share-endpoint').checked).toBe(false);
   expect(input('imageApiKey').value).toBe('vision-only');
   element<HTMLInputElement>('#share-endpoint').click();
@@ -97,6 +104,8 @@ it('selects an unannotated model, keeps manual edits and saves independent crede
 });
 it('clears only the old credential when switching to another origin',async()=>{
   await setup();
+  const mode=element<HTMLSelectElement>('[name=imageMode]');
+  mode.value='vision';mode.dispatchEvent(new Event('change'));
   element<HTMLInputElement>('#share-endpoint').click();
   input('apiKey').value='text-only';
   input('imageApiKey').value='vision-only';

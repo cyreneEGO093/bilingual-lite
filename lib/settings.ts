@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 import { outputTokenLimit, DEFAULT_OUTPUT_TOKENS } from './output-budget';
 export interface Endpoint { baseUrl: string; apiKey: string }
 export interface Settings extends Endpoint {
-  // Older installations use the vision service until the user opts in.
+  // Missing on pre-0.8 profiles. A saved vision choice must stay explicit.
   imageMode?: 'vision'|'local';
   // Absence means sharing the entire text endpoint, including its key.
   imageEndpoint?: Endpoint;
@@ -13,6 +13,7 @@ export interface Settings extends Endpoint {
   maxOutputTokens?: number;
 }
 export const defaults: Settings = {
+  imageMode: 'local',
   baseUrl: 'https://openrouter.ai/api/v1', apiKey: '', targetLang: '简体中文',
   textModel: 'deepseek/deepseek-v4.1-flash', visionModel: 'deepseek/deepseek-v4.1-flash', maxOutputTokens: DEFAULT_OUTPUT_TOKENS
 };
@@ -31,7 +32,7 @@ export function validateSettings(value: Settings): Settings {
   if(value.imageMode!==undefined&&value.imageMode!=='vision'&&value.imageMode!=='local')throw new Error('图片翻译方式无效，请重新选择。');
   const s:Settings = {
     ...validateEndpoint(value),
-    ...(value.imageMode==='local'?{imageMode:'local'}:{}),
+    imageMode:value.imageMode??defaults.imageMode,
     ...(value.imageEndpoint === undefined ? {} : {imageEndpoint:validateEndpoint(value.imageEndpoint)}),
     targetLang:trim(value.targetLang), textModel:trim(value.textModel), visionModel:trim(value.visionModel),
     maxOutputTokens:outputTokenLimit(value.maxOutputTokens)

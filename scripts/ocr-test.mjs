@@ -95,7 +95,9 @@ async function chrome(){
 try{
   await (name==='chrome'?chrome():firefox());
   await wait("!!document.querySelector('#services:not([inert])')");
-  assert.equal(await run("return document.querySelector('[name=imageMode]').value"),'vision');
+  assert.equal(await run("return document.querySelector('[name=imageMode]').value"),'local');
+  assert.equal(await run("return document.querySelector('#ocr-update').open"),false);
+  await run("const m=document.querySelector('[name=imageMode]');m.value='vision';m.dispatchEvent(new Event('change'))");
   await run("const f=document.querySelector('#services');f.elements.baseUrl.value=arguments[0]+'/text';f.elements.apiKey.value='mock-local';f.elements.textModel.value='text-only';f.querySelector('#share-endpoint').click();f.elements.imageBaseUrl.value=arguments[0]+'/vision';f.elements.imageApiKey.value='forbidden';f.requestSubmit()",[base]);
   await wait("document.querySelector('#status').textContent.includes('已保存')");
   await run("const f=document.querySelector('#services');document.querySelector('#status').textContent='';f.elements.imageMode.value='local';f.elements.imageMode.dispatchEvent(new Event('change'));f.requestSubmit()");

@@ -17,7 +17,7 @@
 - 网页阅读：滚动到可见段落时翻译，也可分批翻译当前已加载的整页内容。可切换双语或仅译文；异常批次保留原文，支持单独重试；X 优先提取帖文正文，减少元数据混入。
 - 选中文本：桌面选中网页文字后右键翻译，在独立结果窗查看原文与译文；不必开启整页翻译。
 - 图片与漫画：桌面支持右键翻译单张图片、一键分批翻译整页已加载图片，并可停止后续任务。桌面悬停、手机点“译 → 选图”后点选图片打开工具栏，长按仍可保存图像。译文覆盖层可移动、缩放，背景透明度和默认大小可调整；手机通过“校准位置”显示框外调整工具，阅读时隐藏手柄。可通过“清空译文”删除当前图片的整图／框选结果与缓存。
-- 图片默认交给视觉模型。也可在完整设置中选择“本地 OCR + 文本翻译”，用内置 PP-OCRv6 Small 识别图片。图片和坐标不发给翻译服务，识别出的文字发给文本服务。识别失败不会自动上传图片。
+- 图片默认使用“本地 OCR + 文本翻译”，用内置 PP-OCRv6 Small 识别图片。升级提示可一键切回视觉模型。图片和坐标不发给翻译服务，识别出的文字发给文本服务。识别失败不会自动上传图片。
 - 展开的悬浮窗分两行，上方控制网页翻译，下方放图片和窗口工具。浮动工具可拖动、收起、调整大小、暂时隐藏或按网站排除。所有状态都不自动避让网页内容或在输入时自动收起，仅保留屏幕边界限制。
 - 自定义提示词：分别设置网页、整图和框选翻译要求，支持恢复默认。必要的 JSON 返回格式由程序保留。
 - 专有名词：填写作品背景和自定义术语，帮助保持角色、技能和职业译名一致。
@@ -46,4 +46,4 @@
 
 ## Reviewer notes for 0.8.0
 
-Same Gecko ID and Firefox permissions. Optional local OCR runs bundled PP-OCRv6 with ONNX Runtime Web (WASM). Only recognized text and translation settings go to the text API. No image fallback or remote code. Node 24, npm 11. Run npm ci, npm run build, then node scripts/reviewer-server.mjs. Set API to http://127.0.0.1:8787/v1 with no key. Select 本地 OCR + 文本翻译, save and test /manga. See BUILDING.md.
+Same Firefox permissions and ID. Images now default to bundled PP-OCRv6 (ONNX Runtime Web, WASM). Text and translation settings go to the text API. No image fallback or remote code. Upgrades from pre-0.8 open a one-time dialog in Options to explain this and allow switching back. Node 24, npm 11. Run npm ci, npm run build and node scripts/reviewer-server.mjs. Use http://127.0.0.1:8787/v1 without a key. Test /manga. See BUILDING.md.

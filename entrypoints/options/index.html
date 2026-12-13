@@ -1,2 +1,21 @@
 <!doctype html>
-<!-- SPDX-License-Identifier: GPL-3.0-only --><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>双语轻译设置</title></head><body><main id="app"></main><script type="module" src="./main.ts"></script></body></html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>双语轻译设置</title></head>
+<body>
+  <main id="app"></main>
+  <dialog id="ocr-update" aria-labelledby="ocr-title" aria-describedby="ocr-summary ocr-data">
+    <strong>双语轻译 · 0.8.0</strong>
+    <h2 id="ocr-title">图片翻译默认改用本地 OCR</h2>
+    <p id="ocr-summary">现在由浏览器识别图片，再用你的文本模型翻译。原图和坐标不发给翻译服务。</p>
+    <p id="ocr-data">识别出的文字、文本提示词、作品背景和相关术语会发给文本服务，可能计费。</p>
+    <p>已保留原来的图片服务配置。切回视觉模型后，图片会发给图片服务。以后也可以在“图片翻译”中切换。</p>
+    <p role="alert"></p>
+    <div class="actions">
+      <button type="button" id="use-local" class="primary" autofocus>使用本地 OCR</button>
+      <button type="button" id="use-vision">切回视觉模型</button>
+    </div>
+  </dialog>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
