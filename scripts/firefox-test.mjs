@@ -63,7 +63,9 @@ try{
   const handles=await command('GET',`/session/${session}/window/handles`);await command('POST',`/session/${session}/window`,{handle:handles.at(-1)});
   await wait("return !!document.querySelector('[name=textModel]')?.value");
   await run("document.querySelector('[name=baseUrl]').value=arguments[0];document.querySelector('[name=apiKey]').value='mock-key';document.querySelector('#models').click();",[`${base}/v1`]);
-  await wait("return document.querySelector('#status').textContent.includes('连接成功')");
+  await wait("return document.querySelector('#text-message').textContent.includes('连接成功')");
+  await run("document.querySelector('#services').requestSubmit()");
+  await wait("return document.querySelector('#status').textContent.includes('已保存到本机')");
   // Open the real native action panel repeatedly; inspect its browser surface.
   for(let i=0;i<10;i++){
     const opened=await command('POST',`/session/${session}/execute/async`,{script:"const done=arguments[arguments.length-1];browser.action.openPopup().then(()=>done(true),e=>done(String(e)));",args:[]});assert.equal(opened,true);
@@ -74,12 +76,12 @@ try{
     await wait("return ![...document.querySelectorAll('browser[webextension-view-type=popup]')].some(b=>b.getBoundingClientRect().width>0)");
     await command('POST',`/session/${session}/moz/context`,{context:'content'});
   }
-  await go(`moz-extension://${uuid}/popup.html`);await wait("return !!document.querySelector('[name=textModel]')?.value");
+  await go(`moz-extension://${uuid}/popup.html`);await wait("return !!document.querySelector('#toggle')&&!document.querySelector('form')");
   assert.equal(await run("return document.body.getBoundingClientRect().width"),390);
   assert.ok(await run("return !!document.querySelector('#full-settings a')&&document.body.scrollWidth<=390&&document.querySelector('h1').getBoundingClientRect().top>=0"));
   await writeFile('evidence/popup-firefox.png',Buffer.from(await command('GET',`/session/${session}/screenshot`),'base64'));
-  await run('window.scrollTo(0,1000)');await command('POST',`/session/${session}/refresh`,{});await wait("return !!document.querySelector('[name=textModel]')?.value");assert.equal(await run('return scrollY'),0);
-  console.log('PASS Firefox popup: 10 real native opens at 390 x 600, readable settings, no horizontal overflow and reload resets scroll.');
+  await run('window.scrollTo(0,1000)');await command('POST',`/session/${session}/refresh`,{});await wait("return !!document.querySelector('#toggle')");assert.equal(await run('return scrollY'),0);
+  console.log('PASS Firefox popup: 10 real native opens with quick actions, no horizontal overflow and reload resets scroll.');
   await go(base);await wait("return !!document.querySelector('[data-bl-owned=controls]')");
   await run("document.querySelector('[data-bl-owned=controls]').shadowRoot.querySelector('button').click()");
   await wait("return document.querySelectorAll('.bl-translation').length===5");assert.equal(textRequests,1);

@@ -101,4 +101,20 @@ describe('floating controls context menu', () => {
     expect(menu.hidden).toBe(true);
     controls.destroy();
   });
+
+  it('offers both hiding actions and image picking on touch without a long press',()=>{
+    stubDesktop(true);
+    const controls=createFloatingControls();
+    const get=(id:string)=>controls.root.querySelector<HTMLButtonElement>('#'+id)!;
+    get('controls-expand').click();
+    get('controls-more').click();
+    expect(get('controls-menu').hidden).toBe(false);
+    expect(controls.excludeButton.textContent).toContain('在此网站不再显示');
+    get('controls-hide').click();
+    expect(controls.isHidden()).toBe(true);
+    controls.show();
+    controls.pickButton.click();
+    expect(get('controls-panel').hidden).toBe(true);
+    controls.destroy();
+  });
 });

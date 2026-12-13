@@ -24,6 +24,24 @@ export default defineContentScript({
     retry.addEventListener('click',()=>translator.retryFailed());
     mode.addEventListener('click',()=>translator.toggleMode());
     const send=async<T>(message:BackgroundRequest):Promise<T>=>{const reply:ApiReply<T>=await browser.runtime.sendMessage(message);if(!reply.ok)throw Object.assign(new Error(reply.error),{status:reply.status});return reply.data;};
+    // Keep the launcher out of sight while the background checks the site.
+    controls.hide();
+    let siteRevision=0, excluded=false;
+    const setSite=(value:boolean)=>{
+      siteRevision++;
+      excluded=value;
+      controls.setHidden(value);
+    };
+    void send<boolean>({type:'getFloatingExcluded'}).then(value=>{
+      if(!siteRevision) setSite(value);
+    }).catch(()=>{if(!siteRevision) controls.show();});
+    controls.excludeButton.addEventListener('click',async event=>{
+      if(!event.isTrusted) return;
+      try {
+        await send({type:'excludeFloating'});
+        setSite(true);
+      } catch { showStatus('保存失败，请在完整设置中添加排除网站。'); }
+    });
     const selection=createSelectionUI(items=>send<TextResult[]>({type:'translateText',items}));
     const applyScope=(scope:TextScope)=>{translator.setScope(scope);scopeSelect.value=scope;};
     scopeSelect.disabled=true;
@@ -38,12 +56,48 @@ export default defineContentScript({
       snippet:dataUrl=>send<Snippet>({type:'translateSnippet',dataUrl})
     },showStatus,state=>{controls.imagesButton.textContent=state.running?`${state.stopping?'停止中':'停止图片'} ${state.done+state.failed+state.skipped}/${state.total}`:'翻译整页图片';controls.imagesButton.disabled=state.running&&state.stopping;});
     controls.imagesButton.addEventListener('click',()=>images.translatePage());
+    controls.pickButton.addEventListener('click',()=>images.pick());
     let scaleRevision=0;
     const applyScale=(value:unknown)=>{const scale=validateFloatingScale(value);controls.setScale(scale);images.setScale(scale);};
     void send<number>({type:'getFloatingScale'}).then(value=>{if(scaleRevision===0)applyScale(value);}).catch(e=>showStatus(e.message));
     let styleRevision=0;
     void send<OverlayStyle>({type:'getOverlayStyle'}).then(style=>{if(styleRevision===0)images.setStyle(style);}).catch(e=>showStatus(e.message));
-    const listener=(message: {type:string;url?:string;text?:unknown;scope?:unknown;style?:unknown;scale?:unknown})=>{if(message.type==='floatingScaleChanged'){try{scaleRevision++;applyScale(message.scale);}catch{/* Ignore invalid preferences. */}}if(message.type==='overlayStyleChanged'){try{styleRevision++;images.setStyle(validateOverlayStyle(message.style));}catch{/* Ignore malformed internal preferences. */}}if(message.type==='showControls'){controls.show();showStatus('已恢复显示悬浮窗。');}if(message.type==='toggle') void scopeReady.then(()=>translator.toggle());if(message.type==='textScopeChanged'&&validTextScope(message.scope))applyScope(message.scope);if(message.type==='textMode')translator.toggleMode();if(message.type==='contextImage')images.contextTranslate(message.url);if(message.type==='contextText')selection.translate(message.text); if(message.type==='settingsChanged'||message.type==='profileChanged'||message.type==='promptsChanged') {selection.close();translator.stop();images.reset(); showStatus(message.type==='promptsChanged'?'提示词已更新，请重新翻译。':message.type==='profileChanged'?'术语与背景已更新，请重新翻译。':'设置已更新，请重新开启翻译。'); button.textContent='译 · 开启翻译';mode.hidden=true;retry.hidden=true;}};
+    const listener=(message: {type:string;url?:string;text?:unknown;scope?:unknown;style?:unknown;scale?:unknown;host?:string;excluded?:boolean},
+      _sender:unknown, respond:(state:unknown)=>void)=>{
+      switch(message.type) {
+        case 'getPageState':
+          respond({enabled:translator.enabled,hidden:controls.isHidden(),excluded});
+          break;
+        case 'floatingSiteChanged':
+          if(message.host===location.hostname.replace(/\.$/,'') && typeof message.excluded==='boolean') setSite(message.excluded);
+          break;
+        case 'floatingScaleChanged':
+          try{scaleRevision++;applyScale(message.scale);}catch{/* Ignore invalid preferences. */}
+          break;
+        case 'overlayStyleChanged':
+          try{styleRevision++;images.setStyle(validateOverlayStyle(message.style));}catch{/* Ignore malformed internal preferences. */}
+          break;
+        case 'showControls':
+          siteRevision++;
+          controls.show();
+          showStatus(excluded?'仅本页恢复显示，刷新后仍会隐藏。':'已恢复显示悬浮窗。');
+          break;
+        case 'hideControls': siteRevision++;controls.hide();break;
+        case 'pickImage': images.pick();break;
+        case 'toggle': void scopeReady.then(()=>translator.toggle());break;
+        case 'textScopeChanged': if(validTextScope(message.scope))applyScope(message.scope);break;
+        case 'textMode': translator.toggleMode();break;
+        case 'contextImage': images.contextTranslate(message.url);break;
+        case 'contextText': selection.translate(message.text);break;
+        case 'settingsChanged':
+        case 'profileChanged':
+        case 'promptsChanged':
+          selection.close();translator.stop();images.reset();
+          showStatus(message.type==='promptsChanged'?'提示词已更新，请重新翻译。':message.type==='profileChanged'?'术语与背景已更新，请重新翻译。':'设置已更新，请重新开启翻译。');
+          button.textContent='译 · 开启翻译';mode.hidden=true;retry.hidden=true;
+          break;
+      }
+    };
     browser.runtime.onMessage.addListener(listener);
     ctx.onInvalidated(()=>{selection.destroy();translator.stop();images.destroy();controls.destroy();browser.runtime.onMessage.removeListener(listener);});
   }

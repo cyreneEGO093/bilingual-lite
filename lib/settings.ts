@@ -1,20 +1,39 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { browser } from 'wxt/browser';
 import { outputTokenLimit, DEFAULT_OUTPUT_TOKENS } from './output-budget';
-export interface Settings { baseUrl: string; apiKey: string; targetLang: string; textModel: string; visionModel: string; maxOutputTokens?: number }
+export interface Endpoint { baseUrl: string; apiKey: string }
+export interface Settings extends Endpoint {
+  // Absence means sharing the entire text endpoint, including its key.
+  imageEndpoint?: Endpoint;
+  targetLang: string;
+  textModel: string;
+  visionModel: string;
+  maxOutputTokens?: number;
+}
 export const defaults: Settings = {
   baseUrl: 'https://openrouter.ai/api/v1', apiKey: '', targetLang: '简体中文',
   textModel: 'deepseek/deepseek-v4.1-flash', visionModel: 'deepseek/deepseek-v4.1-flash', maxOutputTokens: DEFAULT_OUTPUT_TOKENS
 };
-export function validateSettings(value: Settings): Settings {
-  const s = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : ''])) as unknown as Settings;
-  s.maxOutputTokens = outputTokenLimit(value.maxOutputTokens);
-  const url = new URL(s.baseUrl);
+const trim = (value:unknown) => typeof value==='string' ? value.trim() : '';
+export function validateEndpoint(value: Endpoint): Endpoint {
+  let url: URL;
+  try { url = new URL(trim(value?.baseUrl)); }
+  catch { throw new Error('请填写完整的 API 地址。'); }
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) throw new Error('API 地址必须使用 HTTPS（本机测试可使用 HTTP）。');
-  if (url.username || url.password || url.search || url.hash) throw new Error('API 地址不能包含用户名、密码、查询参数或片段。');
-  s.baseUrl = url.href.replace(/\/+$/, '');
+  if (url.username || url.password || /[?#]/.test(url.href)) throw new Error('API 地址不能包含用户名、密码、查询参数或片段。');
+  const apiKey = trim(value.apiKey);
+  if (apiKey.length > 500 || /[\r\n]/.test(apiKey)) throw new Error('API Key 格式无效或过长。');
+  return {baseUrl:url.href.replace(/\/+$/, ''), apiKey};
+}
+export function validateSettings(value: Settings): Settings {
+  const s:Settings = {
+    ...validateEndpoint(value),
+    ...(value.imageEndpoint === undefined ? {} : {imageEndpoint:validateEndpoint(value.imageEndpoint)}),
+    targetLang:trim(value.targetLang), textModel:trim(value.textModel), visionModel:trim(value.visionModel),
+    maxOutputTokens:outputTokenLimit(value.maxOutputTokens)
+  };
   if (!s.targetLang || !s.textModel || !s.visionModel) throw new Error('请填写目标语言和两个模型名称。');
-  if (s.targetLang.length > 80 || s.textModel.length > 200 || s.visionModel.length > 200 || s.apiKey.length > 500) throw new Error('配置字段过长。');
+  if (s.targetLang.length > 80 || s.textModel.length > 200 || s.visionModel.length > 200) throw new Error('配置字段过长。');
   return s;
 }
 export async function getSettings(): Promise<Settings> {
@@ -24,6 +43,7 @@ export async function getSettings(): Promise<Settings> {
   return validateSettings({
     apiKey: old.apiKey ?? defaults.apiKey,
     baseUrl: old.baseUrl ?? old.endpoint ?? defaults.baseUrl,
+    imageEndpoint: old.imageEndpoint,
     textModel: old.textModel ?? defaults.textModel,
     visionModel: old.visionModel ?? old.imageModel ?? defaults.visionModel,
     targetLang: old.targetLang ?? old.language ?? defaults.targetLang,

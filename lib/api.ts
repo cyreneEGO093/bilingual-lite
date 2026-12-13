@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import type { Settings } from './settings';
+import type { Endpoint, Settings } from './settings';
 import { OutputFormatError } from './translation-error';
 
 import { outputTokenLimit } from './output-budget';
@@ -60,7 +60,7 @@ function resolveEndpoint(baseUrl: string, path: string): string {
   }
   return `${baseUrl}${path}`;
 }
-export async function request(s: Settings, path: string, body?: unknown): Promise<unknown> {
+export async function request(s: Endpoint, path: string, body?: unknown): Promise<unknown> {
   return queue.run(async () => {
     const local = ['localhost','127.0.0.1','[::1]'].includes(new URL(s.baseUrl).hostname);
     if (body && !s.apiKey && !local) throw new Error('请先打开设置，保存 API Key。');
@@ -95,11 +95,11 @@ export async function request(s: Settings, path: string, body?: unknown): Promis
     throw new Error('服务重试失败。');
   });
 }
-export async function listModels(s: Settings): Promise<ModelInfo[]> {
+export async function listModels(s: Endpoint): Promise<ModelInfo[]> {
   const data=await request(s,'/models') as {data?: unknown};
   if(!Array.isArray(data.data))throw new Error('模型列表格式无效。');
-  return data.data.filter((m: {id?:unknown})=>typeof m?.id==='string').map(m=>({
-    id:m.id, vision:m.architecture?.input_modalities?.includes('image')===true,
+  return data.data.filter((m: {id?:unknown})=>typeof m?.id==='string' && m.id.trim() && m.id.length<=200).map(m=>({
+    id:m.id.trim(), vision:Array.isArray(m.architecture?.input_modalities) && m.architecture.input_modalities.includes('image'),
     context:m.context_length, pricing:m.pricing, mandatoryReasoning:m.reasoning?.mandatory===true
   }));
 }
@@ -124,7 +124,7 @@ function strategyPlan(baseUrl: string, model: string): ReasoningStrategy[] {
   if (isGoogleAiStudio(baseUrl)) return ['effort-none', 'omit'];
   return ['openrouter', 'effort-none', 'omit'];
 }
-export async function complete(s: Settings, model: string, messages: ChatMessage[], shape?:OutputSchema): Promise<unknown> {
+export async function complete(s: Endpoint & Pick<Settings,'maxOutputTokens'>, model: string, messages: ChatMessage[], shape?:OutputSchema): Promise<unknown> {
   const maxOutputTokens = outputTokenLimit(s.maxOutputTokens);
   // These two catalog entries were verified to expose structured_outputs.
   // Custom models retain prompt + runtime validation rather than guessed capabilities.

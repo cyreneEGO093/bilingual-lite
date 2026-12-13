@@ -66,9 +66,13 @@ try {
   const options=await context.newPage(); await options.goto(optionsUrl,{waitUntil:'domcontentloaded',timeout:15000});
   await options.locator('[name=baseUrl]').fill(`${base}/v1`);
   await options.locator('[name=apiKey]').fill('mock-key');
-  await options.getByRole('button',{name:'连接并查询模型'}).click();
-  try { await options.getByRole('status').filter({hasText:'连接成功'}).waitFor({timeout:10000}); }
-  catch(e) { console.error('Options status:',await options.getByRole('status').textContent());throw e; }
+  await options.locator('#models').click();
+  try { await options.locator('#text-message').filter({hasText:'连接成功'}).waitFor({timeout:10000}); }
+  catch(e) { console.error('Options status:',await options.locator('#text-message').textContent());throw e; }
+  await options.locator('#image-models').selectOption('mock-vision');
+  assert.equal(await options.locator('[name=visionModel]').inputValue(),'mock-vision');
+  await options.locator('#services button[type=submit]').click();
+  await options.locator('#status').filter({hasText:'已保存到本机'}).waitFor();
   const page=await context.newPage(); await page.goto(base);
   assert.equal((await fetch(`${base}/manga.png`,{headers:{Referer:'https://foreign.example/'}})).status,403);
   await page.getByRole('button',{name:'译 · 开启翻译',exact:true}).click();
@@ -250,12 +254,13 @@ try {
   await options.screenshot({path:'evidence/custom-prompts.png',fullPage:true});
   await options.locator('#reset-prompts').click();await options.locator('#status').filter({hasText:'提示词已保存'}).waitFor();
   assert.ok((await options.locator('#prompt-image').inputValue()).includes('RIGHT TO LEFT'));
-  const popup=await context.newPage();
+  await page.bringToFront();
   await checkNativePopup(context,worker);
+  const popup=await context.newPage();
   for(let i=0;i<10;i++){
     await popup.goto(optionsUrl.replace('options.html','popup.html'));
-    await popup.locator('[name=textModel]').waitFor();
-    await popup.waitForFunction(()=>!!document.querySelector('[name=textModel]').value);
+    await popup.locator('#toggle').waitFor();
+    assert.equal(await popup.locator('form,[name=apiKey]').count(),0);
     assert.equal(await popup.evaluate(()=>document.body.getBoundingClientRect().width),390);
     assert.equal(await popup.evaluate(()=>document.body.scrollWidth<=390&&scrollY===0),true);
     await popup.locator('#full-settings a').waitFor();await popup.evaluate(()=>scrollTo(0,1000));
@@ -281,7 +286,7 @@ try {
   await checkImageClear({run:script=>page.evaluate(s=>new Function(s)(),script),wait:script=>page.waitForFunction(s=>new Function(s)(),script),move:(x,y)=>page.mouse.move(x,y),drag:async(x,y,dx,dy)=>{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:5});await page.mouse.up();},calls:()=>imageRequests.length+snippetRequests.length});
   assert.equal(imageRequests.at(-1).max_tokens,4096);assert.equal(snippetRequests.at(-1).max_tokens,4096);
   console.log('PASS output budget: persisted 4096 setting reaches text, full-image and crop requests.');
-  console.log('PASS Chromium popup: 10 document reloads, fixed width/readable settings/no horizontal overflow; selection message uses existing API and leaves page translation off.');
+  console.log('PASS Chromium popup: 10 document reloads, fixed width/quick actions/no horizontal overflow; selection message uses existing API and leaves page translation off.');
   console.log('PASS customization: 75/150/100% live controls, persistence, prompt cache invalidation, text/image/snippet requests and restore defaults.');
   console.log('PASS Pixiv HTTPS: before fix 403, full and crop 200, own-extension-only Referer, no Cookie/Authorization, 1280x800 full / 400x200 crop; status disappears after 3 seconds.');
   console.log(`PASS image: CORS/hotlink fallback and 403, 1280x800 full image, 400x200 crop, reverse drag, Escape cancellation, exact snip placement, resize, hide/show, cached full; ${imageRequests.length} full + ${snippetRequests.length} snippet mock calls.`);

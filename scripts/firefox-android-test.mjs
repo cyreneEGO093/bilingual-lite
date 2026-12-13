@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Dedicated Android emulator/device only. Uses a fresh Gecko profile and local mock API.
+// Disposable emulators only. Starting geckodriver can erase Firefox app data.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
@@ -10,7 +10,9 @@ import { serveToolbarFixture } from './image-toolbar-scenario.mjs';
 import { serveMobileFixture, mobileBubbles, checkComposer, checkStableEntry } from './mobile-fixtures.mjs';
 
 const adb=process.env.ADB_BIN,serial=process.env.TEST_ANDROID_DEVICE;
-if(!adb||!serial)throw new Error('Set ADB_BIN and TEST_ANDROID_DEVICE to an isolated test emulator/device.');
+if(!adb||!serial)throw new Error('Set ADB_BIN and TEST_ANDROID_DEVICE for a disposable Android emulator.');
+if(!process.env.ANDROID_SESSION_ID && !serial.startsWith('emulator-') && process.env.DISPOSABLE_FIREFOX_DATA!=='1')
+  throw new Error('A new Android geckodriver session may erase Firefox data. Only set DISPOSABLE_FIREFOX_DATA=1 on a dedicated test device.');
 const adbRun=(...args)=>execFileSync(adb,['-s',serial,...args],{encoding:'utf8',timeout:30000,windowsHide:true});
 const manifest=JSON.parse(await readFile('dist/firefox-mv3/manifest.json','utf8'));
 const uuid='59fae133-0e40-4cd1-b538-6c7a6c402b16';
@@ -75,7 +77,9 @@ try{
   await wait("return innerWidth>0&&document.querySelector('[name=baseUrl]')&&!document.querySelector('form').inert");
   assert.ok(await run('return document.documentElement.scrollWidth<=innerWidth'),'settings must fit the phone viewport');
   await run("document.querySelector('[name=baseUrl]').value=arguments[0];document.querySelector('[name=apiKey]').value='';document.querySelector('#models').click()",[`${base}/v1`]);
-  await wait("return document.querySelector('#status').textContent.includes('连接成功')");
+  await wait("return document.querySelector('#text-message').textContent.includes('连接成功')");
+  await run("document.querySelector('#services').requestSubmit()");
+  await wait("return document.querySelector('#status').textContent.includes('已保存到本机')");
   await run("document.querySelector('#prompt-text').value='ANDROID_TEXT: use concise {{targetLang}}.';document.querySelector('#prompt-image').value='ANDROID_IMAGE: translate natural speech.';document.querySelector('#prompt-snippet').value='ANDROID_SNIP: keep names.';document.querySelector('#save-prompts').click()");
   await wait("return document.querySelector('#status').textContent.includes('提示词已保存')");
   await run("const n=document.querySelector('#floating-scale');n.value='150';n.dispatchEvent(new Event('change',{bubbles:true}))");
@@ -105,10 +109,18 @@ try{
   await shot('android-feed');
   await go(`${base}/mobile-manga`);
   await wait("return document.querySelector('img').naturalWidth>0&&!!document.querySelector('[data-bl-owned=image-button]')");
-  await swipe({x:80,y:180},0,0,650);
+  await run("window.addEventListener('contextmenu',e=>{window.nativeMenu=!e.defaultPrevented},{once:true})");
+  await swipe({x:80,y:180},0,0,750);
+  await wait("return window.nativeMenu && getComputedStyle(document.querySelector('[data-bl-owned=image-button]')).display==='none'");
+  adbRun('shell','input','keyevent','4');
+  const controls="document.querySelector('[data-bl-owned=controls]').shadowRoot";
+  await press(`${controls}.querySelector('#controls-expand')`);
+  await press(`${controls}.querySelector('#images-pick')`);
+  await wait("return !!document.querySelector('[data-bl-owned=image-picker]')");
+  await swipe({x:80,y:180},0,0,60);
   const bar="document.querySelector('[data-bl-owned=image-button]').shadowRoot";
   await wait("return getComputedStyle(document.querySelector('[data-bl-owned=image-button]')).display!=='none'");
-  assert.equal(await run('return location.hash'),'','long press must not follow the image link');assert.equal(calls.full,0);
+  assert.equal(await run('return location.hash'),'','long press and explicit selection must not follow the image link');assert.equal(calls.full,0);
   await drag(`${bar}.querySelector('#move-toolbar')`,0,200);
   await press(`${bar}.querySelector('#full')`);
   const overlay="document.querySelector('[data-bl-owned=image-overlay]').shadowRoot";
@@ -137,6 +149,6 @@ try{
   await wait('return innerWidth>innerHeight');
   await wait("const h=document.querySelector('[data-bl-owned=controls]'),r=h.getBoundingClientRect(),v=visualViewport;return r.left>=v.offsetLeft&&r.top>=v.offsetTop&&r.right<=v.offsetLeft+v.width&&r.bottom<=v.offsetTop+v.height");
   assert.equal(calls.full,1);assert.equal(calls.snip,1);await shot('android-landscape');
-  console.log('PASS Android Firefox: settings, background API, text modes, input/send access, touch long press, image/crop translation, real touch move/resize and landscape. '+JSON.stringify({browser:capabilities?.browserVersion??await run('return navigator.userAgent'),calls}));
+  console.log('PASS Android Firefox: settings, background API, text modes, input/send access, native context menu, explicit image selection, image/crop translation, real touch move/resize and landscape. '+JSON.stringify({browser:capabilities?.browserVersion??await run('return navigator.userAgent'),calls}));
 }catch(e){if(session){console.error(await run("return {url:location.href,status:document.querySelector('#status')?.textContent??document.querySelector('[data-bl-owned=controls]')?.shadowRoot.querySelector('p')?.textContent,view:{width:innerWidth,height:innerHeight,visualHeight:visualViewport?.height}} ").catch(()=>null));await shot('android-failure').catch(()=>{});}throw e;}
 finally{adbRun('shell','settings','put','system','user_rotation','0');adbRun('reverse','--remove',`tcp:${port}`);if(ownSession&&session)await command('DELETE',`/session/${session}`).catch(()=>{});driver?.kill();await new Promise(r=>server.close(r));}

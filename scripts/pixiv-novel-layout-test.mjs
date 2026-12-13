@@ -25,7 +25,10 @@ try{
   const worker=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker');
   const options=await context.newPage();await options.goto(`chrome-extension://${new URL(worker.url()).host}/options.html`);
   await options.locator('[name=baseUrl]').fill(`http://127.0.0.1:${server.address().port}`);await options.locator('[name=apiKey]').fill('mock-key');
-  await options.getByRole('button',{name:'连接并查询模型'}).click();await options.getByRole('status').filter({hasText:'连接成功'}).waitFor();await options.locator('#text-scope').selectOption('page');
+  await options.locator('#models').click();
+  await options.locator('#text-message').filter({hasText:'连接成功'}).waitFor();
+  await options.locator('#services button[type=submit]').click();
+  await options.locator('#status').filter({hasText:'已保存到本机'}).waitFor();await options.locator('#text-scope').selectOption('page');
   const page=await context.newPage();await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});await page.locator('li img').first().waitFor({timeout:25000});await page.waitForTimeout(3000);
   const before=await page.evaluate(()=>{
     window.__coverChecks=[...document.querySelectorAll('li')].filter(el=>el.querySelector('img')&&!el.querySelector('p,h1,h2,h3,h4,h5,h6,li,article,blockquote,figcaption,td,th')&&el.textContent.trim().length>=3)

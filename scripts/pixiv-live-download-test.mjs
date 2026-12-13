@@ -30,7 +30,10 @@ try{
   assert.equal(before,403);
   const options=await context.newPage();await options.goto(`chrome-extension://${new URL(worker.url()).host}/options.html`);
   await options.locator('[name=baseUrl]').fill(`http://127.0.0.1:${server.address().port}`);
-  await options.locator('[name=apiKey]').fill('mock-key');await options.getByRole('button',{name:'连接并查询模型'}).click();await options.getByRole('status').filter({hasText:'连接成功'}).waitFor();
+  await options.locator('[name=apiKey]').fill('mock-key');await options.locator('#models').click();
+  await options.locator('#text-message').filter({hasText:'连接成功'}).waitFor();
+  await options.locator('#services button[type=submit]').click();
+  await options.locator('#status').filter({hasText:'已保存到本机'}).waitFor();
   const page=await context.newPage();
   const fixture='https://www.pixiv.net/artworks/extension-download-test';
   await page.route(fixture,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:`<body style="margin:30px"><div style="width:650px"><img style="width:100%;display:block" src="${url.href.replaceAll('&','&amp;').replaceAll('"','&quot;')}"></div></body>`}));

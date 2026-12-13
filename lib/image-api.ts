@@ -8,6 +8,9 @@ const snippetSchema={name:'comic_snippet',schema:{type:'object',properties:textF
 const bubblesSchema={name:'comic_bubbles',schema:{type:'object',properties:{bubbles:{type:'array',items:{type:'object',properties:{...textFields,bbox:{type:'array',items:{type:'integer'},minItems:4,maxItems:4}},required:['original','translated','bbox'],additionalProperties:false}}},required:['bubbles'],additionalProperties:false}};
 export interface Bubble { original: string; translated: string; bbox: [number,number,number,number] }
 export interface Snippet { original:string; translated:string }
+function imageService(s:Settings) {
+  return s.imageEndpoint ? {...s.imageEndpoint,maxOutputTokens:s.maxOutputTokens} : s;
+}
 export function validateBubbles(value: unknown): Bubble[] {
   if (!Array.isArray(value) || value.length>60) throw new Error('气泡 JSON 必须是最多 60 项的数组。');
   return value.map(row=>{
@@ -19,7 +22,7 @@ export function validateBubbles(value: unknown): Bubble[] {
 }
 export async function translateImage(s:Settings, dataUrl:unknown, profile:TranslationProfile=EMPTY_PROFILE,prompts:CustomPrompts=EMPTY_PROMPTS) {
   validateImageData(dataUrl);
-  const response=await complete(s,s.visionModel,[
+  const response=await complete(imageService(s),s.visionModel,[
     {role:'system',content:translationPrompt('image',s.targetLang,prompts)+`Return ONLY compact JSON {"bubbles":[{"original":"source","translated":"translation","bbox":[ymin,xmin,ymax,xmax]}]}. Use a 0-1000 normalized grid over the ENTIRE submitted image: top-left is (x=0,y=0), bottom-right is (x=1000,y=1000). y is vertical and x is horizontal. bbox must be [TOP,LEFT,BOTTOM,RIGHT], never [x,y,w,h]. Coordinates are integers; ymin<ymax and xmin<xmax. Each box tightly encloses its own text in its actual panel. Return {"bubbles":[]} if there is no readable dialogue. No markdown.`},
     {role:'user',content:[{type:'text',text:'Translate the visible text and locate each text region.'+terminologyPrompt(profile)},{type:'image_url',image_url:{url:dataUrl}}]}
   ],bubblesSchema);
@@ -30,7 +33,7 @@ export function validateImageData(value:unknown): asserts value is string {
 }
 export async function translateSnippet(s:Settings,dataUrl:unknown,profile:TranslationProfile=EMPTY_PROFILE,prompts:CustomPrompts=EMPTY_PROMPTS):Promise<Snippet> {
   validateImageData(dataUrl);
-  const value=await complete(s,s.visionModel,[
+  const value=await complete(imageService(s),s.visionModel,[
     {role:'system',content:translationPrompt('snippet',s.targetLang,prompts)+`Return ONLY JSON {"original":"source text","translated":"translation"}. No coordinates, no markdown. If there is no readable text return both fields as empty strings.`},
     {role:'user',content:[{type:'text',text:'提取并翻译框内日文对白。'+terminologyPrompt(profile)},{type:'image_url',image_url:{url:dataUrl}}]}
   ],snippetSchema) as Partial<Snippet>|null;

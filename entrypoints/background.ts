@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { browser } from 'wxt/browser';
-import { getSettings } from '../lib/settings';
+import { getSettings, validateEndpoint } from '../lib/settings';
 import { OutputFormatError } from '../lib/translation-error';
 import { ApiError, clearReasoningCache, listModels } from '../lib/api';
 import { translateText, clearTextCache } from '../lib/text-api';
@@ -11,6 +11,7 @@ import { getTextScope, saveTextScope } from '../lib/text-scope';
 import { getOverlayStyle } from '../lib/overlay-preferences';
 import { getTranslationProfile } from '../lib/profile-preferences';
 import { getFloatingScale } from '../lib/floating-preferences';
+import { getFloatingSites, readSites, setFloatingSite } from '../lib/floating-sites';
 import { getCustomPrompts } from '../lib/prompt-preferences';
 export default defineBackground(() => {
   // Chromium can prevent content scripts from reading local storage directly.
@@ -35,13 +36,20 @@ export default defineBackground(() => {
     if(tab?.id) await browser.tabs.sendMessage(tab.id,{type:'toggle'}).catch(()=>{});
   });
   browser.storage.onChanged.addListener(async (changes,area)=>{
-    if(area!=='local' || (!changes.settings&&!changes.textScope&&!changes.overlayStyle&&!changes.translationProfile&&!changes.floatingScale&&!changes.customPrompts)) return;
+    if(area!=='local' || (!changes.settings&&!changes.textScope&&!changes.overlayStyle&&!changes.translationProfile&&!changes.floatingScale&&!changes.customPrompts&&!changes.floatingSites)) return;
+    const previous=new Set(readSites(changes.floatingSites?.oldValue));
+    const current=new Set(readSites(changes.floatingSites?.newValue));
     if(changes.translationProfile||changes.customPrompts||changes.settings)clearTextCache();
     if(changes.settings)clearReasoningCache();
     const scope=changes.textScope?await getTextScope():undefined;
     const overlayStyle=changes.overlayStyle?await getOverlayStyle():undefined;
     const floatingScale=changes.floatingScale?await getFloatingScale():undefined;
     for(const tab of await browser.tabs.query({})) if(tab.id) {
+      if(changes.floatingSites && tab.url && /^https?:\/\//.test(tab.url)){
+        const host=new URL(tab.url).hostname.replace(/\.$/,'');
+        if(previous.has(host)!==current.has(host))
+          void browser.tabs.sendMessage(tab.id,{type:'floatingSiteChanged',host,excluded:current.has(host)}).catch(()=>{});
+      }
       if(changes.settings) void browser.tabs.sendMessage(tab.id,{type:'settingsChanged'}).catch(()=>{});
       if(scope) void browser.tabs.sendMessage(tab.id,{type:'textScopeChanged',scope}).catch(()=>{});
       if(overlayStyle) void browser.tabs.sendMessage(tab.id,{type:'overlayStyleChanged',style:overlayStyle}).catch(()=>{});
@@ -53,7 +61,15 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== browser.runtime.id) return;
     (async () => {
-      if (message?.type === 'models' && sender.url?.startsWith(browser.runtime.getURL(''))) return listModels(await getSettings());
+      const trusted=sender.url?.startsWith(browser.runtime.getURL(''));
+      if (message?.type === 'models' && trusted) return listModels(validateEndpoint(message.endpoint));
+      if (message?.type === 'setFloatingSite' && trusted && typeof message.excluded==='boolean')
+        return setFloatingSite(message.host,message.excluded);
+      // Content scripts may only inspect or exclude their own site.
+      if (sender.tab && sender.url && /^https?:\/\//.test(sender.url)) {
+        if (message?.type === 'getFloatingExcluded') return (await getFloatingSites()).includes(new URL(sender.url).hostname.replace(/\.$/,''));
+        if (message?.type === 'excludeFloating') return setFloatingSite(new URL(sender.url).hostname,true);
+      }
       if (message?.type === 'getTextScope' && sender.tab) return getTextScope();
       if (message?.type === 'getOverlayStyle' && sender.tab) return getOverlayStyle();
       if (message?.type === 'getFloatingScale' && sender.tab) return getFloatingScale();

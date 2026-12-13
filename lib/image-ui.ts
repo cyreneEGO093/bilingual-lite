@@ -9,7 +9,7 @@ import { clampFloating, type Point } from './floating-layout';
 import { scaleControlCss, setControlScale } from './ui-scale';
 import { installToolDrag } from './tool-drag';
 import { visibleViewport } from './floating-layout';
-import { eligibleImage, installImageTouch } from './image-touch';
+import { eligibleImage, installImagePicker } from './image-touch';
 import { ImageBatch, type ImageBatchState } from './image-batch';
 import { contextImage, pageImages } from './image-targets';
 
@@ -80,8 +80,14 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
   function beginSnip(){if(!current||busy.has(current))return;cancelSelection?.();const target=current;report('在图片上拖动框选，Esc 取消。');cancelSelection=selectRegion(target,crop=>{cancelSelection=undefined;if(crop)void translate(target,crop);else report('框选已取消或区域过小，未调用 API。');});}
   const stopHide=()=>{clearTimeout(hideTimer);hideTimer=undefined;};
   function showTarget(t:ImageTarget){stopHide();if(current!==t){cancelSelection?.();collapsed=false;manualPoint=undefined;}current=t;host.style.display='block';refresh();}
-  const over=(e:Event)=>{if((e as PointerEvent).pointerType==='touch')return;const t=e.target;stopHide();if(t===host||(t instanceof Element&&t.closest('[data-bl-owned]')))return;if(t instanceof HTMLImageElement||t instanceof HTMLCanvasElement){if(!eligibleImage(t)){host.style.display='none';return;}showTarget(t);}else if(!cancelSelection)hideTimer=setTimeout(()=>{if(!root.activeElement)host.style.display='none';},200);};
-  const stopTouch=installImageTouch(target=>{touchMode=true;showTarget(target);});
+  const over=(e:Event)=>{if(picker.active()||(e as PointerEvent).pointerType==='touch')return;const t=e.target;stopHide();if(t===host||(t instanceof Element&&t.closest('[data-bl-owned]')))return;if(t instanceof HTMLImageElement||t instanceof HTMLCanvasElement){if(!eligibleImage(t)){host.style.display='none';return;}showTarget(t);}else if(!cancelSelection)hideTimer=setTimeout(()=>{if(!root.activeElement)host.style.display='none';},200);};
+  const picker=installImagePicker(target=>{collapsed=false;showTarget(target);});
+  function pick(){
+    stopHide();
+    cancelSelection?.();
+    host.style.display='none';
+    picker.start();
+  }
   const context=(e:Event)=>{lastContext=e.target instanceof HTMLImageElement||e.target instanceof HTMLCanvasElement?e.target:undefined;};
   full.addEventListener('click',()=>{cancelSelection?.();if(current)void translate(current);});snip.addEventListener('click',beginSnip);
   clear.addEventListener('click',()=>{if(current){overlayFor(current)?.toggle();refresh();}});
@@ -94,6 +100,6 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
   document.addEventListener('pointerover',over,true);document.addEventListener('contextmenu',context,true);window.addEventListener('scroll',position,true);window.addEventListener('resize',position);
   document.addEventListener('keydown',key);
   window.visualViewport?.addEventListener('resize',position);window.visualViewport?.addEventListener('scroll',position);
-  function reset(){epoch++;batch.reset();fullCache.clear();cancelSelection?.();for(const [target,o] of overlays){o.destroy();fullDone.delete(target);}overlays.clear();refresh();}
-  return {setScale:(value:number)=>{uiScale=value;setControlScale(host,value);for(const overlay of overlays.values())overlay.setUiScale(value);position();},translatePage:()=>{if(batch.state.running){batch.stop();return;}const targets=pageImages().map(target=>({target,source:signature(target),revision:revisions.get(target)??0}));if(!targets.length){report('当前页面没有已加载的合适图片，请先滚动加载图片。');return;}void batch.start(targets);},setStyle:(value:OverlayStyle)=>{style=validateOverlayStyle(value);for(const o of overlays.values())o.setStyle(style);},contextTranslate:(url?:string)=>{const target=contextImage(lastContext,url);if(target){cancelSelection?.();showTarget(target);void translate(target);}else report('未找到图片，请刷新页面后重试。');},reset,destroy:()=>{stopHide();stopDrag();stopTouch();reset();host.remove();document.removeEventListener('pointerover',over,true);document.removeEventListener('contextmenu',context,true);document.removeEventListener('keydown',key);window.removeEventListener('scroll',position,true);window.removeEventListener('resize',position);window.visualViewport?.removeEventListener('resize',position);window.visualViewport?.removeEventListener('scroll',position);}};
+  function reset(){picker.cancel();epoch++;batch.reset();fullCache.clear();cancelSelection?.();for(const [target,o] of overlays){o.destroy();fullDone.delete(target);}overlays.clear();refresh();}
+  return {pick,setScale:(value:number)=>{uiScale=value;setControlScale(host,value);for(const overlay of overlays.values())overlay.setUiScale(value);position();},translatePage:()=>{if(batch.state.running){batch.stop();return;}const targets=pageImages().map(target=>({target,source:signature(target),revision:revisions.get(target)??0}));if(!targets.length){report('当前页面没有已加载的合适图片，请先滚动加载图片。');return;}void batch.start(targets);},setStyle:(value:OverlayStyle)=>{style=validateOverlayStyle(value);for(const o of overlays.values())o.setStyle(style);},contextTranslate:(url?:string)=>{const target=contextImage(lastContext,url);if(target){cancelSelection?.();showTarget(target);void translate(target);}else report('未找到图片，请刷新页面后重试。');},reset,destroy:()=>{stopHide();stopDrag();reset();host.remove();document.removeEventListener('pointerover',over,true);document.removeEventListener('contextmenu',context,true);document.removeEventListener('keydown',key);window.removeEventListener('scroll',position,true);window.removeEventListener('resize',position);window.visualViewport?.removeEventListener('resize',position);window.visualViewport?.removeEventListener('scroll',position);}};
 }
