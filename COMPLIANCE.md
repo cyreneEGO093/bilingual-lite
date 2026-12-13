@@ -34,7 +34,7 @@ MIT 允许使用、修改与再分发，条件是保留相关版权与许可通�
 
 ## 检查与边界
 
-0.7.0 的 159 项自动测试通过。双端点和密钥隔离、模型选择、悬浮窗排除及快捷面板使用本机模拟服务检查。手机未安装本版扩展，测试覆盖原生图片菜单、选图、模拟译文和隐藏操作。Mozilla `web-ext 10.7.0` 检查为 **0 errors / 0 warnings / 0 notices**。依赖未改变，NPM 审计报告为历史记录。
+0.7.0 的 161 项自动测试通过。双端点和密钥隔离、模型选择、悬浮窗排除及快捷面板使用本机模拟服务检查。手机未安装本版扩展，测试覆盖原生图片菜单、选图、模拟译文和隐藏操作。Mozilla `web-ext 10.7.0` 检查为 **0 errors / 0 warnings / 0 notices**。依赖未改变，NPM 审计报告为历史记录。
 
 独立源码副本在空目录中执行 `npm ci` 和 `npm run build`，Chrome、Firefox 各 **18 个安装文件逐字节一致**。文件 SHA-256、Mozilla 检查结果和依赖审计原始结果保存在 `store/REPRODUCIBILITY.json`、`store/AMO-LINT.json`、`store/NPM-AUDIT.json`；这些报告不进入安装包。
 

@@ -49,6 +49,18 @@ export async function checkComposer({run,wait,press,drag,touch=false,onInputFocu
   if(touch){await wait(`return !${root}.querySelector('#controls-expand').hidden`);await press(`${root}.querySelector('#controls-expand')`);}
   await wait(`return !${root}.querySelector('#controls-panel').hidden`);
   await wait(clear);
+  const corner=()=>run(`const r=${host}.getBoundingClientRect();return [r.right,r.bottom]`);
+  const initial=await corner();
+  await press(`${root}.querySelector('#controls-collapse')`);
+  await wait(`return !${root}.querySelector('#controls-expand').hidden`);
+  const collapsed=await corner();
+  await press(`${root}.querySelector('#controls-expand')`);
+  await wait(`return !${root}.querySelector('#controls-panel').hidden`);
+  const restored=await corner();
+  for(const point of [collapsed,restored]){
+    if(point.some((value,i)=>Math.abs(value-initial[i])>1))throw new Error('Fresh-page toggle drift: '+JSON.stringify({initial,collapsed,restored}));
+  }
+  console.log('PASS first collapse and re-open, bottom-right corner',initial,collapsed,restored);
   const before=await run(`const r=${host}.getBoundingClientRect();return {x:r.x,y:r.y}`);
   await noAvoid();await drag(`${root}.querySelector('#controls-move')`,-70,-180);
   await wait(`const r=${host}.getBoundingClientRect();return Math.abs(r.left-${before.x})>15||Math.abs(r.top-${before.y})>15`);

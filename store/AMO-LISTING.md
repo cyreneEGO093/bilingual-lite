@@ -63,4 +63,4 @@ npm run zip
 
 Firefox outputs: `dist/firefox-mv3/` and `dist/bilingual-lite-0.7.0-firefox.zip`. See `BUILDING.md` and `store/REPRODUCIBILITY.json`. Compare extracted files rather than ZIP timestamps.
 
-159 automated tests passed. The phone test ran the built content script in a local fixture with a mock runtime and checked the native image menu and touch interactions. Full extension and background tests used desktop browsers with loopback APIs. No new permissions, dependencies, remote code or bundled credentials.
+161 automated tests passed. The phone test ran the built content script in a local fixture with a mock runtime and checked the native image menu and touch interactions. Full extension and background tests used desktop browsers with loopback APIs. No new permissions, dependencies, remote code or bundled credentials.

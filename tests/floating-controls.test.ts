@@ -117,4 +117,26 @@ describe('floating controls context menu', () => {
     expect(get('controls-panel').hidden).toBe(true);
     controls.destroy();
   });
+
+  it.each([false,true])('keeps the corner on first and repeated toggles, coarse pointer = %s',coarse=>{
+    stubDesktop(coarse);
+    const controls=createFloatingControls();
+    const expand=controls.root.querySelector<HTMLButtonElement>('#controls-expand')!;
+    const collapse=controls.root.querySelector<HTMLButtonElement>('#controls-collapse')!;
+    const host=controls.host;
+    vi.spyOn(host,'getBoundingClientRect').mockImplementation(()=>new DOMRect(
+      parseFloat(host.style.left),parseFloat(host.style.top),expand.hidden?403.5:48,expand.hidden?62.5:48
+    ));
+    controls.show();
+    const corner=()=>{const r=host.getBoundingClientRect();return [Math.round(r.right),Math.round(r.bottom)];};
+    const initial=corner();
+    expect(initial).toEqual([innerWidth-20,coarse?Math.round(innerHeight*.6+48):innerHeight-20]);
+    for(let i=0;i<3;i++){
+      (coarse?expand:collapse).click();
+      expect(corner()).toEqual(initial);
+      (coarse?collapse:expand).click();
+      expect(corner()).toEqual(initial);
+    }
+    controls.destroy();
+  });
 });

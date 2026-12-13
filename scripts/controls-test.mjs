@@ -74,6 +74,20 @@ try {
   const page=await context.newPage();
   await page.goto(text+'/one');
   const controls=page.locator('[data-bl-owned=controls]');
+  const corner=async()=>controls.evaluate(el=>{
+    const {right,bottom}=el.getBoundingClientRect();
+    return [Math.round(right),Math.round(bottom)];
+  });
+  await controls.waitFor();
+  const initial=await corner();
+  for(let i=0;i<3;i++){
+    await controls.locator('#controls-collapse').click();
+    const collapsed=await corner();
+    console.log('Collapse',i+1,'bottom-right',initial,'->',collapsed);
+    assert.deepEqual(collapsed,initial,'Collapsing should preserve the corner on a fresh page');
+    await controls.locator('#controls-expand').click();
+    assert.deepEqual(await corner(),initial,'Expanding should preserve the same corner');
+  }
   await controls.locator('#text-toggle').click();
   await page.locator('.bl-translation').waitFor();
   await page.locator('img').hover();
@@ -128,6 +142,12 @@ try {
   await controls.waitFor();
   await page.setViewportSize({width:375,height:780});
   await page.reload();
+  await controls.waitFor();
+  const narrow=await corner();
+  await controls.locator('#controls-expand').click();
+  assert.deepEqual(await corner(),narrow,'The wrapped panel should keep the initial compact corner');
+  await controls.locator('#controls-collapse').click();
+  assert.deepEqual(await corner(),narrow,'A narrow page returns to its initial compact position');
   await controls.locator('#controls-expand').click();
   await controls.locator('#controls-more').click();
   await controls.locator('#controls-hide').click();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { clampFloating, visibleViewport, type Point } from './floating-layout';
+import { clampFloating, FLOATING_GAP, visibleViewport, type Point } from './floating-layout';
 import { scaleControlCss, setControlScale } from './ui-scale';
+const DEFAULT_INSET=20;
 export function createFloatingControls(){
   const host=document.createElement('div');host.dataset.blOwned='controls';
   Object.assign(host.style,{position:'fixed',zIndex:'2147483647',width:'max-content',boxSizing:'border-box',padding:'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)'});
@@ -46,12 +47,13 @@ export function createFloatingControls(){
   excludeButton.querySelector('small')!.textContent=location.hostname;
   const menu=root.querySelector<HTMLElement>('#controls-menu')!,hideButton=root.querySelector<HTMLButtonElement>('#controls-hide')!;
   let scale=1;
-  let screenPoint:Point|undefined,screenWidth=0;
+  // Both shapes share the same bottom-right corner in visual viewport coordinates.
+  let corner:{right:number;bottom:number}|undefined,screenWidth=0;
   const isDesktop=()=>!(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches);
   let expanded=!(!isDesktop()||innerWidth<=600),hidden=false,anchor:{x:number;y:number}|undefined,frame=0,disposed=false,dragging=false,ignoreClickUntil=0;
   let statusTimer:ReturnType<typeof setTimeout>|undefined,cancelDrag:(()=>void)|undefined;
   const closeMenu=()=>{menu.hidden=true;more.setAttribute('aria-expanded','false');};
-  const setExpanded=(value:boolean)=>{expanded=value;closeMenu();screenPoint=undefined;panel.hidden=!value;launcher.hidden=value;launcher.setAttribute('aria-expanded',String(value));position();};
+  const setExpanded=(value:boolean)=>{expanded=value;closeMenu();panel.hidden=!value;launcher.hidden=value;launcher.setAttribute('aria-expanded',String(value));position();};
   const setHidden=(value:boolean)=>{
     hidden=value;closeMenu();
     if(value){cancelDrag?.();host.hidden=true;host.style.setProperty('display','none','important');}
@@ -59,17 +61,34 @@ export function createFloatingControls(){
   };
   function position(){
     frame=0;if(disposed||dragging||hidden)return;const view=visibleViewport();
-    host.style.maxWidth=`${Math.max(48*scale,Math.min(440*scale,view.width-24))}px`;panel.style.maxHeight=`${Math.max(44*scale,view.height-24)}px`;
-    const size={width:host.offsetWidth,height:host.offsetHeight};
-    let preferred=anchor?{left:view.left+12+anchor.x*Math.max(0,view.width-size.width-24),top:view.top+12+anchor.y*Math.max(0,view.height-size.height-24)}:{left:view.left+view.width-size.width-20,top:expanded?view.top+view.height-size.height-20:view.top+view.height*.6};
-    // Keep both states anchored; only clamp to the visible screen boundary.
-    if(Math.abs(screenWidth-view.width)>1){screenPoint=undefined;screenWidth=view.width;}
-    screenPoint??={left:preferred.left-view.left,top:preferred.top-view.top};preferred={left:view.left+screenPoint.left,top:view.top+screenPoint.top};
+    // Leave room for the launcher's inset on the right and the minimum
+    // viewport gap on the left, even when the expanded panel wraps.
+    host.style.maxWidth=`${Math.max(48*scale,Math.min(440*scale,view.width-DEFAULT_INSET-FLOATING_GAP))}px`;
+    panel.style.maxHeight=`${Math.max(44*scale,view.height-2*FLOATING_GAP)}px`;
+    const size=host.getBoundingClientRect();
+    if(Math.abs(screenWidth-view.width)>1){corner=undefined;screenWidth=view.width;}
+    // Choose the initial position once. A larger panel can be clamped without
+    // overwriting the launcher position, including while the keyboard is open.
+    corner??=anchor ? {
+      right:12+size.width+anchor.x*Math.max(0,view.width-size.width-24),
+      bottom:12+size.height+anchor.y*Math.max(0,view.height-size.height-24)
+    } : {
+      right:view.width-DEFAULT_INSET,
+      bottom:isDesktop()&&view.width>600 ? view.height-DEFAULT_INSET : view.height*.6+48*scale
+    };
+    const preferred={left:view.left+corner.right-size.width,top:view.top+corner.bottom-size.height};
     const p=clampFloating(preferred,size,view);
     host.style.left=`${p.left}px`;host.style.top=`${p.top}px`;
   }
   function schedule(){if(!disposed&&!frame)frame=requestAnimationFrame(position);}
-  function remember(point:Point){const v=visibleViewport();screenPoint={left:point.left-v.left,top:point.top-v.top};anchor={x:Math.max(0,Math.min(1,(point.left-v.left-12)/Math.max(1,v.width-host.offsetWidth-24))),y:Math.max(0,Math.min(1,(point.top-v.top-12)/Math.max(1,v.height-host.offsetHeight-24)))};}
+  function remember(point:Point){
+    const v=visibleViewport(),size=host.getBoundingClientRect();
+    corner={right:point.left-v.left+size.width,bottom:point.top-v.top+size.height};
+    anchor={
+      x:Math.max(0,Math.min(1,(point.left-v.left-12)/Math.max(1,v.width-size.width-24))),
+      y:Math.max(0,Math.min(1,(point.top-v.top-12)/Math.max(1,v.height-size.height-24)))
+    };
+  }
   function startDrag(event:PointerEvent){
     if(event.button!==0)return;closeMenu();cancelDrag?.();ignoreClickUntil=0;const target=event.currentTarget as HTMLElement,start=host.getBoundingClientRect(),x=event.clientX,y=event.clientY;let moved=false;
     target.setPointerCapture(event.pointerId);
