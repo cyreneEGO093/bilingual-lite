@@ -6,32 +6,66 @@
 
 ## Summary
 
-用户自备 API Key，按需翻译网页段落和漫画气泡。支持双语阅读、图片框选、内置 OCR 与自定义术语。
+读外语网页，原文和译文逐段对照。看漫画，可以翻译整张图，也可以只框选一个气泡。默认在本机识别图片文字。扩展免费，需自行配置翻译服务，服务商可能收费。
 
 ## Description
 
-这是一个自用项目，完全由 GPT-6 Astra 以 vibe coding 方式开发。不对可靠性、准确性、安全性、兼容性或后续维护作任何保证，也不承诺更新、修复或回复反馈。测试记录不构成质量保证，请自行评估使用风险。
+双语轻译把译文放在每段原文下方，方便你对照着读。看漫画遇到不懂的对白，框选气泡就能在原图上看到译文，不用截图、复制或切换页面。
 
-双语轻译是一款轻量网页与漫画翻译扩展。无需安装本地 OCR 或 Python，使用您自己配置的 OpenAI 兼容 API 服务。
+开始使用
 
-- 网页阅读：滚动到可见段落时翻译，也可分批翻译当前已加载的整页内容。可切换双语或仅译文；异常批次保留原文，支持单独重试；X 优先提取帖文正文，减少元数据混入。
-- 选中文本：桌面选中网页文字后右键翻译，在独立结果窗查看原文与译文；不必开启整页翻译。
-- 图片与漫画：桌面支持右键翻译单张图片、一键分批翻译整页已加载图片，并可停止后续任务。桌面悬停、手机点“译 → 选图”后点选图片打开工具栏，长按仍可保存图像。译文覆盖层可移动、缩放，背景透明度和默认大小可调整；手机通过“校准位置”显示框外调整工具，阅读时隐藏手柄。可通过“清空译文”删除当前图片的整图／框选结果与缓存。
-- 图片默认使用“本地 OCR + 文本翻译”，用内置 PP-OCRv6 Small 识别图片。升级提示可一键切回视觉模型。图片和坐标不发给翻译服务，识别出的文字发给文本服务。识别失败不会自动上传图片。
-- 展开的悬浮窗分两行，上方控制网页翻译，下方放图片和窗口工具。浮动工具可拖动、收起、调整大小、暂时隐藏或按网站排除。所有状态都不自动避让网页内容或在输入时自动收起，仅保留屏幕边界限制。
-- 自定义提示词：分别设置网页、整图和框选翻译要求，支持恢复默认。必要的 JSON 返回格式由程序保留。
-- 专有名词：填写作品背景和自定义术语，帮助保持角色、技能和职业译名一致。
-- 文本与图片可分别设置 API 地址和 Key，支持点选模型和手动填写模型 ID。默认文本／图片模型为 DeepSeek 4.1 Flash；可选择其他服务支持的模型。模型识别、翻译和定位可能出错，框选与手动校准可辅助修正。
+扩展免费。你需要自己准备一个兼容 OpenAI 接口的翻译服务。服务商可能要求付费账户或按用量收费。
 
-费用与数据：扩展本身不收取费用。您需要自行配置 API 地址、API Key 和模型；第三方服务可能需要付费账户，并按用量收费。启用翻译后，待译文字／图片、您填写的背景、术语及对应自定义提示词会发送至所配置的服务，API Key 用于该服务认证。配置保存在本机，不通过扩展同步。无遥测或广告。请阅读随扩展提供的隐私说明和服务提供者的政策。
+1. 点扩展图标，打开“完整设置”，填入服务地址和密钥（API Key）。
+2. 点“获取文本模型”，从列表中选一个模型，也可以手动输入模型名。
+3. 选好目标语言，点“保存设置”。回到网页，点“开启翻译”。
 
-浏览器内部页面和扩展商店等受保护页面不能翻译。支持桌面 Firefox 与 Firefox Android，不在隐私浏览窗口运行；不支持 iOS Firefox。本版已在桌面 Firefox 测试，尚未在手机上安装验证。部分需要登录、重定向或禁止下载的图片仍可能无法处理。
+读网页
 
-本扩展以 GPL-3.0-only 发布，第三方组件保留各自的许可，模型来源及 Apache-2.0 声明随包提供。
+• 选“滚动翻译”，读到哪段就翻译哪段。选“整页翻译”，一次翻译页面上已加载的正文。
+• 想专心读译文，点“仅看译文”。需要对照时，点“显示双语”。
+• 只想查一句话？在电脑上选中文字，右键点“翻译选中文本”。
 
-项目主页：https://github.com/cyreneEGO093/bilingual-lite
+看漫画和图片
 
-本版本完整源码：https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.8.0/bilingual-lite-0.8.0-source.zip
+• 在电脑上，把鼠标移到图片上，点“全文翻译”翻译整张图，或点“手动框选”只翻译一小块。想一口气读完一页漫画，可以点“翻译整页图片”。
+• 在安卓版 Firefox 上，点“译 → 选图”，再轻点图片。长按图片仍能打开浏览器的保存菜单。
+• 重叠的译文会尽量合在一个框里。想分别调整时，点“分开显示”，不用重新翻译。
+• 译文挡住了画面？可以移动、缩放或暂时隐藏译文框。悬浮窗也能拖动、收起，或在指定网站隐藏。
+• 想让角色的名字每次都翻得一样，可以在术语表里填上原名和译名。
+
+翻译时会上传图片吗？
+
+默认不会。扩展在本机识别图片上的文字，再把文字发给你选的翻译服务。原图和文字位置留在本机，识别失败也不会自动上传图片。
+
+如果希望模型直接看图，可以切换到“视觉模型 · 发送图片”。这时，扩展会把压缩后的整图或框选区域发给图片服务。你可以为它单独设置地址、密钥和模型。
+
+翻译网页或图片时，你设置的提示词、作品背景和术语也会随待译内容发给相应服务。密钥保存在本机，用于向服务商验证身份。扩展不含广告，不收集使用统计。
+
+使用限制
+
+适用于桌面版和安卓版 Firefox，不支持 iOS 或隐私浏览窗口。浏览器内部页面、扩展商店和部分受保护的图片无法翻译。0.8.1 已在桌面版 Firefox 测试，尚未在安卓真机上验证。
+
+这是一个自用项目，代码由 GPT-6 Astra 编写。文字识别、翻译和定位都可能出错。项目不提供担保，也不承诺更新、修复或回复反馈。
+
+项目采用 GPL-3.0-only 许可，第三方组件保留各自的许可。
+
+使用指南
+https://github.com/cyreneEGO093/bilingual-lite/blob/v0.8.1/USAGE.md
+
+0.8.1 完整源码
+https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.8.1/bilingual-lite-0.8.1-source.zip
+
+## Screenshot captions
+
+截图来自 v0.8.0 的自建示例页。前三张使用桌面 Chrome，后三张使用桌面 Chrome 的窄屏触控模拟。漫画文字由内置模型识别，中文译文由本机模拟服务提供。
+
+1. [双语阅读](../evidence/preview/reading.png)　每段原文下方显示译文，也可以切换到“仅看译文”。
+2. [框选对白](../evidence/preview/comic-select.png)　只想翻译一个气泡？点“手动框选”，拖出要翻译的区域。
+3. [整图翻译](../evidence/preview/comic-after.png)　点“全文翻译”，在本机识别图片文字，把译文放回对应气泡。
+4. [隐藏悬浮窗](../evidence/preview/touch-menu.png)　点“译 → 更多”，可以只在本页暂时隐藏悬浮窗，也可以在整个网站隐藏。
+5. [点选图片](../evidence/preview/touch-choose.png)　点“译 → 选图”，再轻点一张图片，打开图片工具栏。
+6. [移动工具栏](../evidence/preview/touch-rendered.png)　拖动点阵手柄，把图片工具栏移到下方，留出空间看对白。
 
 ## Other submission fields
 
@@ -39,11 +73,11 @@
 - Platform: desktop Firefox and Firefox for Android; verify Android compatibility derived from the manifest's `gecko_android` declaration.
 - Icon: `assets/icon-512.png` or `public/icons/128.png` (upload separately).
 - Privacy policy: copy the complete `PRIVACY.md` text into AMO's privacy-policy field.
-- Source attachment: `bilingual-lite-0.8.0-source.zip`; build/review instructions: `BUILDING.md`.
+- Source attachment: `bilingual-lite-0.8.1-source.zip`; build/review instructions: `BUILDING.md`.
 - Homepage: https://github.com/cyreneEGO093/bilingual-lite
 - Support: https://github.com/cyreneEGO093/bilingual-lite/issues (no response or maintenance commitment).
 - Payment disclosure: API service may require a paid account; the extension is free.
 
-## Reviewer notes for 0.8.0
+## Reviewer notes for 0.8.1
 
-Same Firefox permissions and ID. Images now default to bundled PP-OCRv6 (ONNX Runtime Web, WASM). Text and translation settings go to the text API. No image fallback or remote code. Upgrades from pre-0.8 open a one-time dialog in Options to explain this and allow switching back. Node 24, npm 11. Run npm ci, npm run build and node scripts/reviewer-server.mjs. Use http://127.0.0.1:8787/v1 without a key. Test /manga. See BUILDING.md.
+Local OCR grouping and overlay fixes. Same permissions and data flow as 0.8.0. With Node 24 and npm 11, run npm ci, npm run build, then node scripts/reviewer-server.mjs. Set http://127.0.0.1:8787/v1 with no key. Test /manga. See BUILDING.md.

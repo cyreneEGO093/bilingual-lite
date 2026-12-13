@@ -21,7 +21,27 @@ function adjacent(a:Line,b:Line){
   const dx=Math.max(a.left,b.left)-Math.min(a.right,b.right);
   const dy=Math.max(a.top,b.top)-Math.min(a.bottom,b.bottom);
   if(a.vertical)return Math.max(a.width,b.width)<=1.62*w && -dy>.75*h && dx>=-.4*w && dx<.65*w;
-  return -dx>.75*w && dy>=-2 && dy<.65*h;
+  // The detector pads each line to include the glyph edges. In small leading
+  // that padding overlaps the next row by much more than two pixels.
+  return -dx>.75*w && dy>=-.45*h && dy<.65*h && Math.max(a.height,b.height)<=1.7*h;
+}
+function joinWords(lines:Line[]){
+  // A detached "I" can be taller than it is wide. Join only close Latin
+  // fragments on the same baseline, before classifying vertical columns.
+  const rows:Line[]=[];
+  for(const b of lines.sort((a,b)=>a.left-b.left)){
+    const a=rows.find(a=>{
+      if(!/[a-z0-9]$/i.test(a.text)||!/^[a-z0-9]/i.test(b.text))return false;
+      if(a.vertical&&b.vertical)return false;
+      const h=Math.min(a.height,b.height), gap=b.left-a.right;
+      return Math.max(a.height,b.height)<=1.4*h && Math.abs(a.bottom-b.bottom)<=.25*h &&
+        gap>=-.35*Math.min(a.width,b.width) && gap<=.45*h;
+    });
+    if(!a)rows.push(b);
+    else Object.assign(a,line({text:a.text+' '+b.text,
+      rect:[a.left,Math.min(a.top,b.top),b.right,Math.max(a.bottom,b.bottom)]}));
+  }
+  return rows;
 }
 export function groupOcr({width,height,lines}:Recognition):OcrBlock[]{
   if(![width,height].every(n=>Number.isInteger(n)&&n>0&&n<=1280)||lines.length>120)throw new Error('识别范围无效，请缩小选区。');
@@ -30,8 +50,9 @@ export function groupOcr({width,height,lines}:Recognition):OcrBlock[]{
     if(!item.text.trim()||item.width<=0||item.height<=0||item.left<0||item.top<0||item.right>width||item.bottom>height)continue;
     if(!unique.some(other=>duplicate(item,other)))unique.push(item);
   }
-  unique.sort((a,b)=>a.vertical===b.vertical?(a.vertical?b.x-a.x:a.top-b.top):a.vertical?-1:1);
-  for(const item of unique){
+  const rows=joinWords(unique);
+  rows.sort((a,b)=>a.vertical===b.vertical?(a.vertical?b.x-a.x:a.top-b.top):a.vertical?-1:1);
+  for(const item of rows){
     const target=groups.find(g=>g.some(other=>adjacent(item,other)));
     if(target)target.push(item);else groups.push([item]);
   }

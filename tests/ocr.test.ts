@@ -17,6 +17,26 @@ it('combines close horizontal rows, keeping distant and differently oriented tex
   ]});
   expect(result.map(b=>b.original)).toEqual(['右','HELLO\nNEXT','far']);
 });
+it.each([1,2])('keeps padded English rows in a single translation item at %dx',scale=>{
+  const result=groupOcr({width:600*scale,height:420*scale,lines:[
+    {text:'WORK HERE',rect:[104,63,277,93]},
+    {text:'I',rect:[90,40,105,68]},
+    {text:'CURRENTLY',rect:[110,39,285,68]},
+    {text:'AT CITY HALL',rect:[86,86,294,118]},
+    {text:'TO HELP',rect:[125,112,253,141]},
+    {text:'MY FAMILY.',rect:[112,137,268,167]},
+    {text:'ANOTHER',rect:[365,44,515,74]},
+    {text:'PANEL',rect:[391,68,487,98]}
+  ].map(l=>({...l,rect:l.rect.map(n=>n*scale) as [number,number,number,number]}))});
+  expect(result.map(b=>b.original)).toEqual(['I CURRENTLY\nWORK HERE\nAT CITY HALL\nTO HELP\nMY FAMILY.','ANOTHER\nPANEL']);
+});
+it('does not join separated words, different text sizes, or vertical Japanese text on the same baseline',()=>{
+  const result=groupOcr({width:500,height:400,lines:[
+    {text:'LEFT',rect:[10,60,81,81]},{text:'RIGHT',rect:[100,61,188,81]},
+    {text:'HEADER',rect:[10,82,85,125]},{text:'右',rect:[189,34,205,81]}
+  ]});
+  expect(result.map(b=>b.original)).toEqual(['右','LEFT','RIGHT','HEADER']);
+});
 it('refuses oversized OCR results rather than silently truncating a page',()=>{
   expect(()=>groupOcr({width:400,height:900,lines:Array.from({length:61},(_,i)=>({
     text:String(i),rect:[5,i*10,15,i*10+4]

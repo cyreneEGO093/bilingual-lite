@@ -8,7 +8,7 @@
 
 轻量的网页与漫画翻译扩展，支持 **Chrome / Firefox Manifest V3**。使用自己的 API Key，自选 OpenAI 兼容服务和模型。可直接用视觉模型翻译图片，也可用内置的 **PP-OCRv6 Small** 在浏览器内识别文字，再交给文本模型翻译。无需另装 Python 或下载模型。
 
-[Firefox 商店安装](https://addons.mozilla.org/zh-CN/firefox/addon/bilingual-lite/) · [下载 v0.8.0](https://github.com/cyreneEGO093/bilingual-lite/releases/tag/v0.8.0) · [交互预览](#交互预览) · [详细使用指南](USAGE.md) · [隐私说明](PRIVACY.md) · [反馈问题](https://github.com/cyreneEGO093/bilingual-lite/issues)
+[Firefox 商店安装](https://addons.mozilla.org/zh-CN/firefox/addon/bilingual-lite/) · [下载 v0.8.1](https://github.com/cyreneEGO093/bilingual-lite/releases/tag/v0.8.1) · [交互预览](#交互预览) · [详细使用指南](USAGE.md) · [隐私说明](PRIVACY.md) · [反馈问题](https://github.com/cyreneEGO093/bilingual-lite/issues)
 
 > Firefox 版已在 Mozilla 附加组件商店上架。GitHub 的 Firefox ZIP 用于临时加载和提交审核，未签名；商店版本可能晚于 GitHub，请以商店显示的版本号为准。扩展本身免费；所选 API 服务可能按用量收费。
 
@@ -26,6 +26,7 @@
 
 - **在电脑上**，把鼠标移到图片上，可以翻译整张图，也可以只框选一个气泡。点“翻译整页图片”能逐张翻译，随时可停。
 - **在安卓版 Firefox 上**，点“译 → 选图”，再轻点图片。长按图片仍能打开浏览器的保存菜单。
+- 如果两段译文挤在一起，扩展会尝试合成一个框。想单独调整时，在图片工具栏点**“分开显示”**，不必重新翻译。
 - 译文挡住画面时，可以**拖动、缩放或暂时隐藏译文框**，也可以把背景调得更透明。
 
 ### 按自己的习惯设置
@@ -73,10 +74,10 @@
 
 | 文件 | 用途 |
 |---|---|
-| `bilingual-lite-0.8.0-chrome.zip` | Chrome 安装文件；Edge 可按下述方法加载同一包 |
-| `bilingual-lite-0.8.0-firefox.zip` | Firefox 临时加载／商店提交文件，未签名 |
-| `bilingual-lite-0.8.0-source.zip` | 完整对应源码、锁文件、构建材料与第三方许可 |
-| `bilingual-lite-0.8.0-SHA256.txt` | 下载文件的 SHA-256 校验值 |
+| `bilingual-lite-0.8.1-chrome.zip` | Chrome 安装文件；Edge 可按下述方法加载同一包 |
+| `bilingual-lite-0.8.1-firefox.zip` | Firefox 临时加载／商店提交文件，未签名 |
+| `bilingual-lite-0.8.1-source.zip` | 完整对应源码、锁文件、构建材料与第三方许可 |
+| `bilingual-lite-0.8.1-SHA256.txt` | 下载文件的 SHA-256 校验值 |
 
 两个安装包均约 30.5 MB，含本地识别模型和 WebAssembly 运行库。只有选择本地 OCR 并翻译图片时才加载模型。Chrome 版新增 `offscreen` 权限，用于在后台运行识别线程。
 
@@ -92,7 +93,7 @@ Chrome 已完成实际扩展测试；Edge 使用相同的 Chromium 包，本版�
 
 日常使用请从 [Mozilla 附加组件商店](https://addons.mozilla.org/zh-CN/firefox/addon/bilingual-lite/) 安装，后续已审核版本可通过商店更新。
 
-0.8.0 沿用 0.3.2 的扩展标识。0.3.0 / 0.3.1 使用旧标识，设置无法自动迁移，请重新配置。
+0.8.1 沿用 0.3.2 的扩展标识。0.3.0 / 0.3.1 使用旧标识，设置无法自动迁移，请重新配置。
 
 开发或审核时可临时加载 GitHub 安装包：
 
@@ -104,7 +105,7 @@ Chrome 已完成实际扩展测试；Edge 使用相同的 Chromium 包，本版�
 
 ### Firefox Android 142+
 
-本版保留 Android 适配，尚未在手机上安装验证 0.8.0。日常安装需要等待对应版本通过商店审核并启用 Android 兼容性。GitHub 的未签名 ZIP 不能直接作为普通手机安装包，开发调试见 [BUILDING.md](BUILDING.md)。不支持 iOS Firefox。
+本版保留 Android 适配，尚未在手机上安装验证 0.8.1。日常安装需要等待对应版本通过商店审核并启用 Android 兼容性。GitHub 的未签名 ZIP 不能直接作为普通手机安装包，开发调试见 [BUILDING.md](BUILDING.md)。不支持 iOS Firefox。
 
 手机上点击圆形“译”按钮展开面板；拖动圆形入口或面板的点阵手柄可移动，点击“收起”缩回。点击“选图”后再轻点图片打开工具栏，再选择整图或框选翻译；直接滑动图片仍用于浏览页面。
 
@@ -165,7 +166,7 @@ npm run zip
 
 构建目录为 `dist/chrome-mv3/` 和 `dist/firefox-mv3/`。开发模式使用 `npm run dev` 或 `npm run dev:firefox`。构建和自动测试无需 API Key；付费模型测试不会自动执行。
 
-v0.8.0 在桌面 Firefox 和 Chrome 中用随包模型识别合成漫画，并用本机模拟 API 验证请求和回填。未调用付费服务，没有验证第三方模型的翻译质量。详见 [本版验证记录](store/RELEASE-0.8.0.md)。
+v0.8.1 在桌面 Firefox 和 Chrome 中用随包模型识别合成漫画，并用本机模拟 API 验证请求和回填。未调用付费服务，没有验证第三方模型的翻译质量。详见 [本版验证记录](store/RELEASE-0.8.1.md)。
 
 - [构建复现与无需付费 API 的本地验收](BUILDING.md)
 - [来源、许可证与发布检查](COMPLIANCE.md)
@@ -179,4 +180,4 @@ v0.8.0 在桌面 Firefox 和 Chrome 中用随包模型识别合成漫画，并�
 
 项目以 **GPL-3.0-only** 发布，完整许可见 [LICENSE](LICENSE)，版权和适用范围见 [COPYRIGHT.md](COPYRIGHT.md)。WXT 和 ONNX Runtime 保留 MIT 许可，模型来源及 Apache-2.0 声明见 [本地 OCR 说明](third-party/ocr/README.md) 和 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
 
-对应版本的完整源码可从本仓库和 [Release 源码附件](https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.8.0/bilingual-lite-0.8.0-source.zip) 获取。再分发修改版时，请按许可证保留声明并提供相应源码。本项目不提供任何担保，不保证可靠性或后续维护。
+对应版本的完整源码可从本仓库和 [Release 源码附件](https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.8.1/bilingual-lite-0.8.1-source.zip) 获取。再分发修改版时，请按许可证保留声明并提供相应源码。本项目不提供任何担保，不保证可靠性或后续维护。

@@ -28,6 +28,8 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
   const touchStyle=document.createElement('style');touchStyle.textContent='@media(pointer:coarse){button{min-height:44px;min-width:44px;font-size:14px}.bar{gap:4px}}';root.append(touchStyle);scaleControlCss(root);
   const full=root.querySelector<HTMLButtonElement>('#full')!,snip=root.querySelector<HTMLButtonElement>('#snip')!,clear=root.querySelector<HTMLButtonElement>('#clear')!,adjust=root.querySelector<HTMLButtonElement>('#adjust')!;
   const resetLayout=root.querySelector<HTMLButtonElement>('#reset-layout')!,discard=root.querySelector<HTMLButtonElement>('#discard')!;
+  const grouping=document.createElement('button');
+  grouping.id='group-dialogue';grouping.hidden=true;adjust.before(grouping);
   const bar=root.querySelector<HTMLElement>('#bar')!,expand=root.querySelector<HTMLButtonElement>('#expand')!,collapse=root.querySelector<HTMLButtonElement>('#collapse')!;
   let collapsed=false,manualPoint:Point|undefined,uiScale=100,hideTimer:ReturnType<typeof setTimeout>|undefined;
   const stopDrag=installToolDrag(host,[root.querySelector<HTMLButtonElement>('#move-toolbar')!,expand],p=>{manualPoint=p;});
@@ -47,6 +49,11 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
     if(b.top>=view.height||b.top+b.height<=0||b.left>=view.width||b.left+b.width<=0){host.style.visibility='hidden';return;}host.style.visibility='visible';host.style.maxWidth=`${Math.max(44,view.width-24)}px`;
     bar.hidden=collapsed;expand.hidden=!collapsed;
     const overlay=overlays.get(current);adjust.textContent=overlay?.editing?'完成校准':'校准位置';
+    grouping.hidden=!overlay?.canSeparate;
+    if(overlay?.canSeparate){
+      grouping.textContent=overlay.isCombined?'分开显示':'自动合框';
+      grouping.title=overlay.isCombined?'把合在一起的译文分开，方便单独调整':'合并重叠或紧邻且对齐的译文';
+    }
     // Follow the image until manually placed. Never search for an empty area or auto-collapse.
     const preferred=manualPoint?{left:view.left+manualPoint.left,top:view.top+manualPoint.top}:{left:imageBox.left+imageBox.width-host.offsetWidth-6,top:imageBox.top+6};
     const point=clampFloating(preferred,{width:host.offsetWidth,height:host.offsetHeight},view);
@@ -56,7 +63,7 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
   async function translate(target:ImageTarget,crop?:Region,active:()=>boolean=()=>true,inBatch=false):Promise<'done'|'skipped'>{
     if(busy.has(target))return 'skipped';
     const existing=overlayFor(target);
-    if(!crop&&existing&&fullDone.has(target)){existing.host.hidden=false;if(!inBatch)report('已恢复该图译文，未重复调用 API。');refresh();return 'done';}
+    if(!crop&&existing&&fullDone.has(target)){existing.show();if(!inBatch)report('已恢复该图译文，未重复调用 API。');refresh();return 'done';}
     const turn=epoch,source=signature(target),revision=revisions.get(target)??0,ticket=Symbol();const valid=()=>turn===epoch&&(revisions.get(target)??0)===revision&&target.isConnected&&signature(target)===source;busy.set(target,ticket);refresh();report(crop?'正在翻译框选区域…':'正在翻译整图对白…');
     try{
       const cacheKey=!crop&&target instanceof HTMLImageElement?source:undefined,cached=cacheKey?fullCache.get(cacheKey):undefined;
@@ -70,10 +77,10 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
       if(cacheKey){if(fullCache.size>=50)fullCache.delete(fullCache.keys().next().value!);fullCache.set(cacheKey,bubbles);}
       if(!bubbles.length){if(!inBatch)report('所选图片中没有识别到可读对白。');return 'done';}
       const previous=overlayFor(target);
-      if(crop&&previous){previous.add(bubbles,true);previous.host.hidden=false;}
-      else{previous?.destroy();const overlay=new ImageOverlay(target,bubbles,style,position,touchMode);overlay.setUiScale(uiScale);overlays.set(target,overlay);}
+      if(crop&&previous){previous.add(bubbles,true);previous.show();}
+      else{previous?.destroy();const overlay=new ImageOverlay(target,bubbles,style,position,touchMode,!!crop);overlay.setUiScale(uiScale);overlays.set(target,overlay);}
       if(!crop)fullDone.add(target);
-      if(!inBatch)report(crop?'局部译文已放入选区。手机点击“校准位置”调整。':`已翻译 ${bubbles.length} 个对白区域。手机点击“校准位置”后选择译文框调整。`);
+      if(!inBatch)report(crop?'局部译文已放入选区。手机点击“校准位置”调整。':`已翻译 ${overlays.get(target)!.count} 个对白区域。手机点击“校准位置”后选择译文框调整。`);
       return 'done';
     }catch(e){if(!valid())return 'skipped';if(inBatch)throw e;report(e instanceof Error?e.message:'图片翻译失败。');return 'skipped';}
     finally{if(busy.get(target)===ticket)busy.delete(target);refresh();}
@@ -95,6 +102,12 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
   discard.addEventListener('click',()=>{if(!current)return;const target=current;cancelSelection?.();cancelSelection=undefined;revisions.set(target,(revisions.get(target)??0)+1);busy.delete(target);overlays.get(target)?.destroy();overlays.delete(target);fullDone.delete(target);fullCache.delete(signature(target));refresh();report('已清空当前图片的译文与缓存。再次翻译会重新请求 API。');});
   adjust.addEventListener('click',()=>{if(current){const editing=overlayFor(current)?.edit();report(editing?'手机：点选译文框，拖动框外的移动／缩放按钮；桌面可直接拖动框。':'校准完成。手机已隐藏调整工具。');refresh();}});
   resetLayout.addEventListener('click',()=>{if(current){overlayFor(current)?.resetLayout();report('已按默认大小恢复框位，未重复翻译。');}});
+  grouping.addEventListener('click',()=>{
+    const overlay=current&&overlayFor(current);
+    if(!overlay?.canSeparate)return;
+    overlay.toggleGrouping();overlay.show();refresh();
+    report(overlay.isCombined?'已合并相邻译文。':'已分开显示，可单独调整译文框。');
+  });
   collapse.addEventListener('click',()=>{collapsed=true;position();expand.focus();});
   expand.addEventListener('click',()=>{collapsed=false;position();collapse.focus();});
   const key=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!cancelSelection&&host.style.display!=='none'&&current){collapsed=true;position();if(event.composedPath().includes(host))expand.focus();}};

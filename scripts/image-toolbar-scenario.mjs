@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from 'node:assert/strict';
 
-export const toolbarBubbles=[{original:'Top edge',translated:'顶部对白：拖动手柄调整位置。',bbox:[0,600,110,960]},{original:'After scrolling',translated:'滚动后也能调整位置。',bbox:[370,100,480,420]}];
+export const toolbarBubbles=[
+  {original:'Top edge',translated:'顶部对白',bbox:[0,600,64,960]},
+  {original:'Drag to move',translated:'拖动手柄调整位置。',bbox:[39,610,110,955]},
+  {original:'After scrolling',translated:'滚动后也能调整位置。',bbox:[370,100,480,420]}
+];
 export function serveToolbarFixture(req,res){
   if(req.url==='/toolbar'){
     res.setHeader('Content-Type','text/html; charset=utf-8');
@@ -24,6 +28,16 @@ export async function checkImageToolbar({run,wait,move,click,drag,escape,resize,
   const press=async id=>{const p=await control(id);assert.ok(p.visible&&p.width>0&&p.height>0,`${id} must be reachable`);await click(p.x,p.y);};
   await press('#full');await wait(`return ${overlay}?.shadowRoot.querySelectorAll('.bubble').length===2`);
   const count=calls();
+  const displayed=()=>run(`return Array.from(${overlay}.shadowRoot.querySelectorAll('.bubble'),n=>({text:n.textContent,top:n.offsetTop,bottom:n.offsetTop+n.offsetHeight}))`);
+  const joined=await displayed();
+  assert.match(joined[0].text,/顶部对白[\s\S]*拖动手柄/);
+  await press('#group-dialogue');
+  const split=await displayed();
+  assert.equal(split.length,3);
+  assert.ok(split[0].bottom<=split[1].top,'split parts must not cover one another');
+  await press('#group-dialogue');
+  assert.deepEqual(await displayed(),joined);
+  assert.equal(count,calls(),'switching display modes must reuse the original result');
   const clear=async()=>{
     await wait(`const r=${host}.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight`);
   };

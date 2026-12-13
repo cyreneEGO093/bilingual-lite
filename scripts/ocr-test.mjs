@@ -119,6 +119,46 @@ try{
   // selection rectangle and the OCR text, not a larger number of bubbles.
   await wait("Array.from("+overlay+"?.querySelectorAll('.bubble')??[]).some(b=>Math.abs(parseFloat(b.style.left)-5)<.2 && Math.abs(parseFloat(b.style.top)-9)<.2 && Math.abs(parseFloat(b.style.width)-40)<.2 && Math.abs(parseFloat(b.style.height)-22)<.2 && /hello/i.test(b.title) && b.textContent.includes('测试译文'))",30000);
   assert.ok(await run("return Array.from("+overlay+".querySelectorAll('.bubble')).some(b=>/world/i.test(b.title))"));
+  // Four dense English paragraphs. The previous absolute 2px overlap
+  // threshold produced interleaved items even before the translation call.
+  const start=calls.length;
+  await go(base+'/dense');
+  await wait("!!"+ctrl);
+  await run(`
+    const c=document.createElement('canvas');c.width=1420;c.height=918;
+    const g=c.getContext('2d');g.fillStyle='#f2f4f1';g.fillRect(0,0,1420,918);
+    g.strokeStyle='#798981';g.lineWidth=3;g.strokeRect(6,6,524,906);g.strokeRect(540,6,875,906);
+    function box(x,y,w,h,lines){
+      g.fillStyle='white';g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,24);g.fill();g.stroke();
+      g.textAlign='center';g.textBaseline='middle';g.font='bold 24px sans-serif';g.fillStyle='#1d2b25';
+      lines.forEach((line,i)=>g.fillText(line,x,y+24*(i-(lines.length-1)/2)));
+    }
+    box(422,268,203,158,['I HAVE A','LESSON','TODAY.']);
+    box(1264,338,287,265,['AFTER FAILING','TO FIND A JOB','I WENT BACK','TO MY HOME','TOWN.']);
+    box(1084,654,305,332,['I CURRENTLY','WORK HERE','AT CITY HALL','TO HELP','MY FAMILY.']);
+    box(205,766,205,163,['THIS','FORMULA...','GOT IT?']);
+    document.querySelector('img').replaceWith(c);
+    ${ctrl}.querySelector('#images-page').click();`);
+  await wait(overlay+"?.querySelectorAll('.bubble').length>0",60000);
+  const sentItems=calls.slice(start).flatMap(c=>JSON.parse(c.body.messages[1].content));
+  assert.equal(sentItems.length,4,JSON.stringify(sentItems));
+  assert.match(sentItems.map(i=>i.text).join('|'),/CURRENTLY[^|]*FAMILY/i);
+  for(const width of [1420,710,390]){
+    await run("document.querySelector('canvas').style.width=arguments[0]+'px'",[width]);
+    await wait("document.querySelector('[data-bl-owned=image-overlay]').offsetWidth==="+width);
+    const boxes=await run(`return Array.from(${overlay}.querySelectorAll('.bubble'),n=>{
+      const b=n.getBoundingClientRect(),s=n.querySelector('.words');
+      return {left:b.left,top:b.top,right:b.right,bottom:b.bottom,
+        scroll:s.scrollHeight>s.clientHeight+1||s.scrollWidth>s.clientWidth+1};
+    })`);
+    assert.equal(boxes.length,4);
+    for(const [i,b] of boxes.entries()){
+      assert.ok(!b.scroll && b.right>b.left && b.bottom>b.top,JSON.stringify(b));
+      for(const a of boxes.slice(0,i))assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top);
+    }
+  }
+  assert.equal(calls.length,start+1);
+  console.log('PASS',name,'dense local OCR: 4 paragraphs, 1 request, no overlaps/scrollbars at 1420/710/390px.');
   // Empty input must not trigger network fallback. Use fresh pixels and a
   // different page so this cannot pass due to cached image results.
   const sent=calls.length;

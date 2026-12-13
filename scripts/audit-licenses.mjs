@@ -49,6 +49,8 @@ The source archive includes these notices under public/legal/ocr, the exact
 upstream files under third-party/ocr and hashes in scripts/prepare-ocr.mjs.
 Column grouping was adapted from JHenTai-Babel (GPL-3.0-only).
 https://github.com/cyreneEGO093/JHenTai-Babel/tree/v8.0.18-babel.1
+Dialogue grouping in lib/dialogue-layout.ts was adapted from JHenTai-Babel (GPL-3.0-only).
+https://github.com/cyreneEGO093/JHenTai-Babel/blob/v8.0.18-babel.2/lib/src/translation/dialogue_groups.dart
 `;
 await writeFile('THIRD_PARTY_NOTICES.txt',notice+ocrNotice);
 console.log(`PASS license inventory: ${packages.size} MIT runtime packages, ${inventory.length} modules, ${dependencies.length} build/test/runtime package records. Notices and runtime source snapshots generated.`);

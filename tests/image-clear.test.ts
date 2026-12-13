@@ -10,14 +10,14 @@ vi.mock('../lib/image-snip',()=>({selectRegion:(_target:unknown,cb:(crop?:Region
 const bubbles:Bubble[]=[{original:'Hello',translated:'你好',bbox:[100,100,250,250]}];
 const uis:ReturnType<typeof installImageUI>[]=[];
 afterEach(()=>{uis.splice(0).forEach(ui=>ui.destroy());vi.unstubAllGlobals();vi.restoreAllMocks();document.body.innerHTML='';select=undefined;});
-function setup(){
+function setup(duplicate=false){
   vi.stubGlobal('ResizeObserver',class{observe(){}disconnect(){}});
   vi.stubGlobal('requestAnimationFrame',()=>1);vi.stubGlobal('cancelAnimationFrame',()=>{});
   vi.stubGlobal('matchMedia',()=>({matches:false}));
   document.body.innerHTML='<div><img src="https://example.test/one.png"></div><div><img src="https://example.test/two.png"></div>';
   const images=[...document.images];
   for(const img of images){
-    for(const [key,value] of Object.entries({clientWidth:800,clientHeight:500,naturalWidth:800,naturalHeight:500,complete:true,currentSrc:img.src}))Object.defineProperty(img,key,{value});
+    for(const [key,value] of Object.entries({clientWidth:800,clientHeight:500,naturalWidth:800,naturalHeight:500,complete:true,currentSrc:duplicate?images[0]!.src:img.src}))Object.defineProperty(img,key,{value});
     vi.spyOn(img,'getBoundingClientRect').mockReturnValue({x:0,y:0,left:0,top:0,right:800,bottom:500,width:800,height:500,toJSON:()=>({})});
   }
   const transport={fetchImage:vi.fn(async()=>''),full:vi.fn(async()=>bubbles),snippet:vi.fn(async()=>({original:'Crop',translated:'局部译文'}))};
@@ -54,6 +54,42 @@ it.each(['full','snippet'] as const)('clearing during %s ignores late results wi
   oldResolve(mode==='full'?bubbles:{original:'Old crop',translated:'旧结果'});await flush();
   expect(overlay()).toBeNull();expect(button('full').disabled).toBe(true);
   newResolve(bubbles);await flush();expect(overlay()).not.toBeNull();expect(button('full').disabled).toBe(false);
+});
+it('keeps split edits per image across grouping, cache reuse, and partial crop replacement',async()=>{
+  const {ui,images,transport,button,overlay}=setup(true);
+  const rows:Bubble[]=[
+    {original:'A',translated:'甲',bbox:[100,100,240,290]},
+    {original:'B',translated:'乙',bbox:[200,110,340,280]},
+    {original:'C',translated:'丙',bbox:[600,80,760,190]},
+    {original:'D',translated:'丁',bbox:[700,80,830,190]}
+  ];
+  transport.full.mockResolvedValue(rows);
+  const nodes=(i=0)=>Array.from(overlay(i)!.shadowRoot!.querySelectorAll<HTMLElement>('.bubble'));
+  const labels=(i=0)=>nodes(i).map(n=>n.title);
+  const toggle=()=>button('group-dialogue').click();
+  ui.contextTranslate(images[0]!.src);await flush();
+  expect(labels()).toEqual(['A\nB','C\nD']);
+  expect(button('group-dialogue').hidden).toBe(false);
+  toggle();
+  expect(labels()).toEqual(['A','B','C','D']);
+  vi.spyOn(overlay()!,'getBoundingClientRect').mockReturnValue({width:800,height:500} as DOMRect);
+  const before=nodes()[0]!.style.left;
+  nodes()[0]!.querySelector('.move-handle')!.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
+  const moved=nodes()[0]!.style.left;
+  expect(moved).not.toEqual(before);
+  toggle();toggle();expect(nodes()[0]!.style.left).toEqual(moved);
+  ui.contextTranslate(images[1]!.src);await flush();
+  expect(labels(1)).toEqual(['A\nB','C\nD']);
+  expect(labels()).toEqual(['A','B','C','D']);
+  ui.contextTranslate(images[0]!.src);await flush();
+  toggle();button('snip').click();select!({left:.08,top:.21,width:.24,height:.17});await flush();
+  expect(labels()).toEqual(['A','C\nD','Crop']);
+  toggle();expect(labels()).toEqual(['A','C','D','Crop']);
+  expect(nodes()[0]!.style.left).toEqual(moved);
+  button('reset-layout').click();expect(nodes()[0]!.style.left).toEqual(before);
+  expect(transport.full).toHaveBeenCalledTimes(1);
+  expect(transport.snippet).toHaveBeenCalledTimes(1);
+  expect(rows.map(b=>b.original)).toEqual(['A','B','C','D']);
 });
 it('skips a cleared target waiting in the current page-image batch',async()=>{
   const {ui,images,transport,button,overlay}=setup();

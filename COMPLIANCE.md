@@ -1,12 +1,12 @@
 # 发布检查：来源、许可证与 AMO
 
-初始来源检查：2026-09-30；本次运行时、构建和交互复核：0.8.0 / 2026-12-13。范围：本地 Git 仓库、锁定依赖、实际构建模块、Chrome / Firefox 安装产物。以下是工程审计结果，不能替代 Mozilla 最终审核或对所有互联网代码进行相似性比对。
+初始来源检查：2026-09-30；本次运行时、构建和交互复核：0.8.1 / 2026-12-13。范围：本地 Git 仓库、锁定依赖、实际构建模块、Chrome / Firefox 安装产物。以下是工程审计结果，不能替代 Mozilla 最终审核或对所有互联网代码进行相似性比对。
 
 ## 代码与素材来源
 
 | 内容 | 检查结果 | 发布处理 |
 |---|---|---|
-| `lib/`、`entrypoints/`、本项目脚本及测试 | 本版在已有翻译流程上增加本地识别。竖排文字分组参考 JHenTai-Babel 的 combineOcrLines，来源见 third-party/ocr/README.md | 发布为 GPL-3.0-only，保留项目版权与 SPDX 标识 |
+| `lib/`、`entrypoints/`、本项目脚本及测试 | 竖排分组参考 JHenTai-Babel 的 combineOcrLines，译文合框逻辑改编自该项目 v8.0.18-babel.2 的 dialogue_groups.dart，详见 THIRD_PARTY_NOTICES.txt | GPL-3.0-only，保留来源和 SPDX 标识 |
 | WXT 0.21.4 | 构建产物包含运行时及框架生成的入口代码；npm 声明 MIT，上游发布标签对应 `8fea9b4837282f4ad2a0d085ced6bee1a7de08fb` | 附原 MIT 版权和许可全文；源码包包含对应 TypeScript 源码及实际使用模块 |
 | `@wxt-dev/browser` 0.3.4 | 构建产物包含跨浏览器 API 选择器；同一 WXT 仓库，npm 声明 MIT，源码直接为 JavaScript | 附原 MIT 许可及精确 npm 源码快照 |
 | Vite、TypeScript、Vitest、Playwright、web-ext 等 | 构建、测试或审查工具；未整体装入扩展。Vite 的旧版 modulepreload 运行时补丁已关闭，支持范围内浏览器原生提供该能力 | 锁文件和依赖清单用于复现；不把开发工具二进制或 node_modules 发给用户 |
@@ -27,7 +27,7 @@ MIT 允许使用、修改与再分发，条件是保留相关版权与许可通�
 - MIT 许可和项目 GPL 全文随安装包分发，隐私说明可从设置页打开。
 - 默认图片模型为 `deepseek/deepseek-v4.1-flash`。2026-09-30 的免费模型目录查询记录声明了图像输入及结构化输出能力；0.6.2 重新查询的目录仍声明视觉及结构化输出，并通过两批真实文本请求；未重跑真实图片推理，这不保证所有路由或内容的可用性及质量。已有用户主动保存的模型不覆盖，新安装／缺省配置使用默认值。
 - 新增原创图标，安装包包含 16 / 32 / 48 / 96 / 128px；256 / 512px 和 SVG 位于源码／商店资料，不增加安装包负担。
-- Firefox 140+ 使用内置数据传输同意声明，Android 最低版本为 142。0.6.0 已在 Android 14 模拟器 / Firefox 157 完成实际扩展验收，0.7.0 在实体手机的 Firefox 162 上使用本地页面及模拟后台验证了内容脚本的触控交互。本次 0.8.0 未安装到手机验证。仍需在 AMO 提交对应更新并核对 Android 兼容性。
+- Firefox 140+ 使用内置数据传输同意声明，Android 最低版本为 142。0.6.0 已在 Android 14 模拟器 / Firefox 157 完成实际扩展验收，0.7.0 在实体手机的 Firefox 162 上使用本地页面及模拟后台验证了内容脚本的触控交互。本次 0.8.1 未安装到手机验证。仍需在 AMO 提交对应更新并核对 Android 兼容性。
 - 设置页采用静态 HTML 模板并单独控制 Popup 按钮，消除动态 innerHTML 检查警告；模型输出仍通过 textContent 渲染。
 - 禁用隐私窗口运行，避免普通与隐私窗口共享后台原文缓存。
 - 远程图片下载限定 HTTPS，拒绝重定向，省去具体页面来源；本机回环 HTTP 仍支持。Pixiv 下载只附固定来源，不携带网站 Cookie 或 API Key。
@@ -35,7 +35,7 @@ MIT 允许使用、修改与再分发，条件是保留相关版权与许可通�
 
 ## 检查与边界
 
-0.8.0 的 174 项自动测试通过。Firefox 和 Chrome 桌面端加载解压后的发布包，使用随包模型识别测试图片，覆盖英文整图、手动框选、日文竖排和空白图。模拟 API 检查了文字请求和两组凭证的隔离，未调用付费服务。Mozilla `web-ext 10.7.0` 检查为 **0 errors / 0 warnings / 0 notices**。NPM 审计报告为历史记录。
+0.8.1 的 186 项自动测试通过。Firefox 和 Chrome 桌面端使用随包模型识别合成英文图，覆盖密排对白、手动框选和空白图。本机模拟 API 检查了请求内容与译文回填，未调用付费服务。Mozilla `web-ext 10.7.0` 检查为 **0 errors / 0 warnings / 0 notices**。NPM 审计报告为历史记录。
 
 独立源码副本在空目录中执行 `npm ci` 和 `npm run build`，Chrome 的 **30 个文件**与 Firefox 的 **27 个文件**分别与安装包逐字节一致。文件 SHA-256、Mozilla 检查结果和依赖审计原始结果保存在 `store/REPRODUCIBILITY.json`、`store/AMO-LINT.json`、`store/NPM-AUDIT.json`；这些报告不进入安装包。
 
@@ -44,6 +44,8 @@ MIT 允许使用、修改与再分发，条件是保留相关版权与许可通�
 AMO 的源码附件仅供审核员访问；GPL 对用户的源码提供义务需要另行履行。建议把本次源码 ZIP 与安装 ZIP 作为公开 Release 附件，并在商店描述链接到**这一版本的源码 ZIP**。参见 [Mozilla 源码提交要求](https://extensionworkshop.com/documentation/publish/source-code-submission/)、[数据同意机制](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/)、[附加组件政策](https://extensionworkshop.com/documentation/publish/add-on-policies/)。
 
 ## 与之前方案的差异
+
+0.8.1 优化本机识别的英文分行和译文框排版。切换合框与分开显示不发送请求，未更改扩展权限、API 配置、模型或数据类别。
 
 0.8.0 默认使用本地识别，仅将识别结果及翻译所需文本配置交给文本服务。升级时在扩展设置中弹窗提示一次，可切回视觉模型。Firefox 的权限、扩展标识与数据类别不变。Chrome 新增 offscreen 权限创建隐藏的工作线程宿主页。两个浏览器的扩展页 CSP 均允许包内 WebAssembly。识别不下载远程代码或模型，失败时不切换服务。
 
