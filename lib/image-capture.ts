@@ -6,8 +6,8 @@ export function contentBox(target:ImageTarget) {
   const pl=parseFloat(css.paddingLeft)||0,pt=parseFloat(css.paddingTop)||0;
   return {css,pl,pt,w:target.clientWidth-pl-(parseFloat(css.paddingRight)||0),h:target.clientHeight-pt-(parseFloat(css.paddingBottom)||0)};
 }
-export function viewportContentBox(target:ImageTarget) {
-  const box=contentBox(target),rect=target.getBoundingClientRect();
+export function viewportContentBox(target:ImageTarget,box=contentBox(target)) {
+  const rect=target.getBoundingClientRect();
   const sx=target.offsetWidth?rect.width/target.offsetWidth:1,sy=target.offsetHeight?rect.height/target.offsetHeight:1;
   return {left:rect.left+(target.clientLeft+box.pl)*sx,top:rect.top+(target.clientTop+box.pt)*sy,width:box.w*sx,height:box.h*sy};
 }

@@ -8,7 +8,7 @@
 
 轻量的网页与漫画翻译扩展，支持 **Chrome / Firefox Manifest V3**。使用自己的 API Key，自选 OpenAI 兼容服务和模型。可直接用视觉模型翻译图片，也可用内置的 **PP-OCRv6 Small** 在浏览器内识别文字，再交给文本模型翻译。无需另装 Python 或下载模型。
 
-[Firefox 商店安装](https://addons.mozilla.org/zh-CN/firefox/addon/bilingual-lite/) · [下载 v0.8.1](https://github.com/cyreneEGO093/bilingual-lite/releases/tag/v0.8.1) · [交互预览](#交互预览) · [详细使用指南](USAGE.md) · [隐私说明](PRIVACY.md) · [反馈问题](https://github.com/cyreneEGO093/bilingual-lite/issues)
+[Firefox 商店安装](https://addons.mozilla.org/zh-CN/firefox/addon/bilingual-lite/) · [下载 v0.9.0](https://github.com/cyreneEGO093/bilingual-lite/releases/tag/v0.9.0) · [交互预览](#交互预览) · [详细使用指南](USAGE.md) · [隐私说明](PRIVACY.md) · [反馈问题](https://github.com/cyreneEGO093/bilingual-lite/issues)
 
 > Firefox 版已在 Mozilla 附加组件商店上架。GitHub 的 Firefox ZIP 用于临时加载和提交审核，未签名；商店版本可能晚于 GitHub，请以商店显示的版本号为准。扩展本身免费；所选 API 服务可能按用量收费。
 
@@ -22,9 +22,9 @@
 
 ### 看漫画和图片
 
-**0.9.0 试用功能**　遇到手写字，可以在悬浮窗直接从“本地 OCR”切到“视觉 · 发图”，使用你保存的视觉模型。快捷切换不会更改默认设置。
+**快捷切换**　遇到手写字，可以在悬浮窗直接从“本地 OCR”切到“视觉 · 发图”，使用你保存的视觉模型。快捷切换不会更改默认设置。
 
-在 nhentai.net 的作品目录或阅读页点“翻译整个作品”，扩展会从当前页开始往后翻译，再补前面的页。可同时处理 1 到 3 页，默认 2 页。离开作品即停止。**视觉模式会逐页发送图片，两种模式都可能多次计费。** 目前已用模拟站点测试，详见[整作翻译指南](USAGE.md#翻译整个作品试用)。
+**整作翻译（试用）**　在 nhentai.net 的作品目录或阅读页点“翻译整个作品”，扩展会从当前页开始往后翻译，再补前面的页。可同时处理 1 到 3 页，默认 2 页。离开作品即停止。**视觉模式会逐页发送图片，两种模式都可能多次计费。** 目前已用模拟站点测试，详见[整作翻译指南](USAGE.md#翻译整个作品试用)。
 
 默认情况下，扩展先在浏览器里识别图片上的文字，再把文字交给你选的服务翻译。**原图和文字位置留在本机，识别失败也不会自动上传图片。**
 
@@ -43,7 +43,16 @@
 
 ## 交互预览
 
-截图使用 v0.8.0 和自建示例页。内置的 PP-OCRv6 Small 识别漫画对白，本机模拟服务提供译文。
+### 快捷切换与整作翻译
+
+下图是 v0.9.0 在模拟阅读页上的悬浮窗。左侧使用本地 OCR，右侧使用视觉模型。切换方式会停止当前图片任务并清除图片译文。
+
+<p align="center">
+  <img src="evidence/preview/gallery-wide.png" width="388" alt="桌面悬浮窗，可选本地 OCR 和整作并发页数">
+  <img src="evidence/preview/gallery-narrow.png" width="320" alt="窄屏悬浮窗选择视觉模型，提醒逐页发送图片">
+</p>
+
+以下截图使用 v0.8.0 和自建示例页。内置的 PP-OCRv6 Small 识别漫画对白，本机模拟服务提供译文。
 
 ### 网页双语阅读
 
@@ -78,10 +87,10 @@
 
 | 文件 | 用途 |
 |---|---|
-| `bilingual-lite-0.8.1-chrome.zip` | Chrome 安装文件；Edge 可按下述方法加载同一包 |
-| `bilingual-lite-0.8.1-firefox.zip` | Firefox 临时加载／商店提交文件，未签名 |
-| `bilingual-lite-0.8.1-source.zip` | 完整对应源码、锁文件、构建材料与第三方许可 |
-| `bilingual-lite-0.8.1-SHA256.txt` | 下载文件的 SHA-256 校验值 |
+| `bilingual-lite-0.9.0-chrome.zip` | Chrome 安装文件；Edge 可按下述方法加载同一包 |
+| `bilingual-lite-0.9.0-firefox.zip` | Firefox 临时加载／商店提交文件，未签名 |
+| `bilingual-lite-0.9.0-source.zip` | 完整对应源码、锁文件、构建材料与第三方许可 |
+| `bilingual-lite-0.9.0-SHA256.txt` | 下载文件的 SHA-256 校验值 |
 
 两个安装包均约 30.5 MB，含本地识别模型和 WebAssembly 运行库。只有选择本地 OCR 并翻译图片时才加载模型。Chrome 版新增 `offscreen` 权限，用于在后台运行识别线程。
 
@@ -97,7 +106,7 @@ Chrome 已完成实际扩展测试；Edge 使用相同的 Chromium 包，本版�
 
 日常使用请从 [Mozilla 附加组件商店](https://addons.mozilla.org/zh-CN/firefox/addon/bilingual-lite/) 安装，后续已审核版本可通过商店更新。
 
-0.8.1 沿用 0.3.2 的扩展标识。0.3.0 / 0.3.1 使用旧标识，设置无法自动迁移，请重新配置。
+0.9.0 沿用 0.3.2 的扩展标识。0.3.0 / 0.3.1 使用旧标识，设置无法自动迁移，请重新配置。
 
 开发或审核时可临时加载 GitHub 安装包：
 
@@ -109,7 +118,7 @@ Chrome 已完成实际扩展测试；Edge 使用相同的 Chromium 包，本版�
 
 ### Firefox Android 142+
 
-本版保留 Android 适配，尚未在手机上安装验证 0.8.1。日常安装需要等待对应版本通过商店审核并启用 Android 兼容性。GitHub 的未签名 ZIP 不能直接作为普通手机安装包，开发调试见 [BUILDING.md](BUILDING.md)。不支持 iOS Firefox。
+本版保留 Android 适配，尚未在手机上安装验证 0.9.0。日常安装需要等待对应版本通过商店审核并启用 Android 兼容性。GitHub 的未签名 ZIP 不能直接作为普通手机安装包，开发调试见 [BUILDING.md](BUILDING.md)。不支持 iOS Firefox。
 
 手机上点击圆形“译”按钮展开面板；拖动圆形入口或面板的点阵手柄可移动，点击“收起”缩回。点击“选图”后再轻点图片打开工具栏，再选择整图或框选翻译；直接滑动图片仍用于浏览页面。
 
@@ -170,7 +179,7 @@ npm run zip
 
 构建目录为 `dist/chrome-mv3/` 和 `dist/firefox-mv3/`。开发模式使用 `npm run dev` 或 `npm run dev:firefox`。构建和自动测试无需 API Key；付费模型测试不会自动执行。
 
-v0.8.1 在桌面 Firefox 和 Chrome 中用随包模型识别合成漫画，并用本机模拟 API 验证请求和回填。未调用付费服务，没有验证第三方模型的翻译质量。详见 [本版验证记录](store/RELEASE-0.8.1.md)。
+v0.9.0 在桌面 Firefox 和 Chrome 中用随包模型识别合成漫画，并用本机模拟 API 验证请求和回填。未调用付费服务，没有验证第三方模型的翻译质量。详见 [本版验证记录](store/RELEASE-0.9.0.md)。
 
 - [构建复现与无需付费 API 的本地验收](BUILDING.md)
 - [来源、许可证与发布检查](COMPLIANCE.md)
@@ -184,4 +193,4 @@ v0.8.1 在桌面 Firefox 和 Chrome 中用随包模型识别合成漫画，并�
 
 项目以 **GPL-3.0-only** 发布，完整许可见 [LICENSE](LICENSE)，版权和适用范围见 [COPYRIGHT.md](COPYRIGHT.md)。WXT 和 ONNX Runtime 保留 MIT 许可，模型来源及 Apache-2.0 声明见 [本地 OCR 说明](third-party/ocr/README.md) 和 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
 
-对应版本的完整源码可从本仓库和 [Release 源码附件](https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.8.1/bilingual-lite-0.8.1-source.zip) 获取。再分发修改版时，请按许可证保留声明并提供相应源码。本项目不提供任何担保，不保证可靠性或后续维护。
+对应版本的完整源码可从本仓库和 [Release 源码附件](https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.9.0/bilingual-lite-0.9.0-source.zip) 获取。再分发修改版时，请按许可证保留声明并提供相应源码。本项目不提供任何担保，不保证可靠性或后续维护。

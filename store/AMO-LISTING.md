@@ -28,6 +28,8 @@
 
 看漫画和图片
 
+• 遇到手写字，可以在悬浮窗切到“视觉 · 发图”，直接用你保存的视觉模型。切换不会改变默认设置。
+• 在支持的作品页可以试用“翻译整个作品”。先翻当前页和后续页面，再补前面的页。可暂停或继续，离开作品会停止。视觉模式会逐页发送图片，两种方式都可能多次计费。
 • 在电脑上，把鼠标移到图片上，点“全文翻译”翻译整张图，或点“手动框选”只翻译一小块。想一口气读完一页漫画，可以点“翻译整页图片”。
 • 在安卓版 Firefox 上，点“译 → 选图”，再轻点图片。长按图片仍能打开浏览器的保存菜单。
 • 重叠的译文会尽量合在一个框里。想分别调整时，点“分开显示”，不用重新翻译。
@@ -44,17 +46,17 @@
 
 使用限制
 
-适用于桌面版和安卓版 Firefox，不支持 iOS 或隐私浏览窗口。浏览器内部页面、扩展商店和部分受保护的图片无法翻译。0.8.1 已在桌面版 Firefox 测试，尚未在安卓真机上验证。
+适用于桌面版和安卓版 Firefox，不支持 iOS 或隐私浏览窗口。浏览器内部页面、扩展商店和部分受保护的图片无法翻译。0.9.0 已在桌面版 Firefox 测试，尚未在安卓真机上验证。
 
 这是一个自用项目，代码由 GPT-6 Astra 编写。文字识别、翻译和定位都可能出错。项目不提供担保，也不承诺更新、修复或回复反馈。
 
 项目采用 GPL-3.0-only 许可，第三方组件保留各自的许可。
 
 使用指南
-https://github.com/cyreneEGO093/bilingual-lite/blob/v0.8.1/USAGE.md
+https://github.com/cyreneEGO093/bilingual-lite/blob/v0.9.0/USAGE.md
 
-0.8.1 完整源码
-https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.8.1/bilingual-lite-0.8.1-source.zip
+0.9.0 完整源码
+https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.9.0/bilingual-lite-0.9.0-source.zip
 
 ## Screenshot captions
 
@@ -73,11 +75,11 @@ https://github.com/cyreneEGO093/bilingual-lite/releases/download/v0.8.1/bilingua
 - Platform: desktop Firefox and Firefox for Android; verify Android compatibility derived from the manifest's `gecko_android` declaration.
 - Icon: `assets/icon-512.png` or `public/icons/128.png` (upload separately).
 - Privacy policy: copy the complete `PRIVACY.md` text into AMO's privacy-policy field.
-- Source attachment: `bilingual-lite-0.8.1-source.zip`; build/review instructions: `BUILDING.md`.
+- Source attachment: `bilingual-lite-0.9.0-source.zip`; build/review instructions: `BUILDING.md`.
 - Homepage: https://github.com/cyreneEGO093/bilingual-lite
 - Support: https://github.com/cyreneEGO093/bilingual-lite/issues (no response or maintenance commitment).
 - Payment disclosure: API service may require a paid account; the extension is free.
 
-## Reviewer notes for 0.8.1
+## Reviewer notes for 0.9.0
 
-Local OCR grouping and overlay fixes. Same permissions and data flow as 0.8.0. With Node 24 and npm 11, run npm ci, npm run build, then node scripts/reviewer-server.mjs. Set http://127.0.0.1:8787/v1 with no key. Test /manga. See BUILDING.md.
+User-triggered gallery translation and overlay fixes. No new permissions. Local OCR sends text only. Vision sends images. Node 24, npm ci, npm run build, node scripts/reviewer-server.mjs. Use http://127.0.0.1:8787/v1 without a key. See BUILDING.md for offline tests.

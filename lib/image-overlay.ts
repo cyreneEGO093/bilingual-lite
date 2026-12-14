@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import type { Bubble } from './image-api';
-import { contentBox, type ImageTarget } from './image-capture';
+import { contentBox, viewportContentBox, type ImageTarget } from './image-capture';
+import { reader } from './gallery';
 import { DEFAULT_OVERLAY_STYLE, validateOverlayStyle, scaledBox, moveBox, resizeBox, type OverlayStyle, type BubbleBox } from './overlay-style';
 import { BubbleTools } from './bubble-tools';
 import { groupDialogue, separateBoxes, type Dialogue } from './dialogue-layout';
 const parents=new Map<HTMLElement,{count:number;original:string}>();
 export class ImageOverlay {
   readonly host:HTMLDivElement;
-  private parent:HTMLElement;
+  private parent?:HTMLElement;
   private observer:ResizeObserver;
   private frame=0;
   private signature:string;
@@ -30,12 +31,19 @@ export class ImageOverlay {
   constructor(private target:ImageTarget,bubbles:Bubble[],style:OverlayStyle=DEFAULT_OVERLAY_STYLE,private onLayout:()=>void=()=>{},touchMode=matchMedia('(pointer:coarse)').matches,crop=false) {
     this.touch=touchMode;
     this.style=validateOverlayStyle(style);
-    this.parent=(target.parentElement?.tagName==='PICTURE'?target.parentElement.parentElement:target.parentElement)??document.body;
-    const record=parents.get(this.parent);
-    if(record)record.count++;else{parents.set(this.parent,{count:1,original:this.parent.style.position});if(getComputedStyle(this.parent).position==='static')this.parent.style.position='relative';}
+    // Keep reader pages independent of the site's image link and scroll area.
+    // Elsewhere keep the original stacking and clipping of nested image panels.
+    if(!reader(location.href)?.page){
+      let parent=target.parentElement??document.body;
+      while(parent!==document.body&&parent.parentElement&&
+        (parent.tagName==='PICTURE'||['inline','contents'].includes(getComputedStyle(parent).display)))parent=parent.parentElement;
+      this.parent=parent;
+      const record=parents.get(parent);
+      if(record)record.count++;else{parents.set(parent,{count:1,original:parent.style.position});if(getComputedStyle(parent).position==='static')parent.style.position='relative';}
+    }
     const box=contentBox(target);this.aspect=box.w/box.h;this.signature=this.source();
     this.host=document.createElement('div');this.host.dataset.blOwned='image-overlay';
-    Object.assign(this.host.style,{position:'absolute',pointerEvents:'none',zIndex:'2147483645',overflow:'hidden',margin:'0',padding:'0',border:'0'});
+    Object.assign(this.host.style,{position:this.parent?'absolute':'fixed',pointerEvents:'none',zIndex:'2147483645',overflow:'clip',margin:'0',padding:'0',border:'0'});
     this.root=this.host.attachShadow({mode:'open'});
     this.root.innerHTML=`<style>:host{all:initial}:host([hidden]){display:none!important}
       .bubble{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:rgb(255 255 255 / var(--bl-opacity,1));box-shadow:0 1px 5px #0002;border-radius:5px;color:#16271f;padding:3px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;line-height:1.2;font-family:system-ui,sans-serif;font-size:clamp(10px,var(--bl-font,16px),24px);pointer-events:auto}
@@ -50,7 +58,9 @@ export class ImageOverlay {
       </style>`;
     this.host.style.setProperty('--bl-opacity',String(1-this.style.transparency/100));
     this.host.toggleAttribute('data-touch',this.touch);
-    this.parent.append(this.host);this.observer=new ResizeObserver(()=>this.update());this.observer.observe(target);this.observer.observe(this.parent);
+    (this.parent??document.documentElement).append(this.host);
+    this.observer=new ResizeObserver(()=>this.update());this.observer.observe(target);
+    if(this.parent)this.observer.observe(this.parent);
     this.add(bubbles,crop);this.tick();
   }
   get canSeparate(){return this.groups.some(g=>g.parts.length>1);}
@@ -179,12 +189,25 @@ export class ImageOverlay {
   setUiScale(value:number){this.uiScale=value;this.tools?.setScale(value);}
   private tick=()=>{if(this.disposed)return;if(!this.target.isConnected){this.destroy();return;}this.update();this.frame=requestAnimationFrame(this.tick);};
   private update() {
-    const {w,h,pl,pt}=contentBox(this.target);
-    if(this.source()!==this.signature||Math.abs(w/h-this.aspect)>.02){this.host.hidden=true;this.host.dataset.stale='true';return;}
-    const rect=this.target.getBoundingClientRect(),parent=this.parent.getBoundingClientRect();
-    const sx=this.parent.offsetWidth?parent.width/this.parent.offsetWidth:1,sy=this.parent.offsetHeight?parent.height/this.parent.offsetHeight:1;
-    const geometry=[rect.x,rect.y,parent.x,parent.y,w,h,sx,sy,this.parent.scrollLeft,this.parent.scrollTop].join(',');if(geometry===this.geometry)return;this.geometry=geometry;
-    Object.assign(this.host.style,{left:`${(rect.left-parent.left)/(sx||1)-this.parent.clientLeft+this.parent.scrollLeft+this.target.clientLeft+pl}px`,top:`${(rect.top-parent.top)/(sy||1)-this.parent.clientTop+this.parent.scrollTop+this.target.clientTop+pt}px`,width:`${w}px`,height:`${h}px`});
+    const box=contentBox(this.target);
+    if(this.source()!==this.signature||Math.abs(box.w/box.h-this.aspect)>.02){this.host.hidden=true;this.host.dataset.stale='true';return;}
+    // Measure position AND dimensions in the same coordinate space. A CSS
+    // scaled image can be shorter than clientHeight by many pixels.
+    const view=viewportContentBox(this.target,box);
+    let {left,top,width:w,height:h}=view;
+    const p=this.parent;
+    if(p){
+      const rect=p.getBoundingClientRect();
+      const sx=rect.width&&p.offsetWidth?rect.width/p.offsetWidth:1;
+      const sy=rect.height&&p.offsetHeight?rect.height/p.offsetHeight:1;
+      left=(left-rect.left)/sx-p.clientLeft+p.scrollLeft;
+      top=(top-rect.top)/sy-p.clientTop+p.scrollTop;
+      w/=sx;h/=sy;
+    }
+    const geometry=[left,top,w,h,view.left,view.top].join(',');
+    if(geometry===this.geometry)return;
+    this.geometry=geometry;
+    Object.assign(this.host.style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px'});
     const size=w+','+h;
     if(w>0&&h>0&&size!==this.layoutSize&&!this.host.hidden){
       this.layoutSize=size;
@@ -197,5 +220,5 @@ export class ImageOverlay {
   show(){this.host.hidden=false;this.geometry='';this.update();}
   toggle(){if(this.host.hidden){this.show();return;}this.host.hidden=true;this.editing=false;this.host.removeAttribute('data-editing');this.tools?.show();}
   edit(){this.cancelDrag?.();this.editing=!this.editing;this.show();this.host.toggleAttribute('data-editing',this.editing);if(this.touch){const node=this.editing?Array.from(this.root.querySelectorAll<HTMLElement>('.bubble')).find(n=>{const r=n.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;}):undefined;this.touchTools().show(node);}this.onLayout();return this.editing;}
-  destroy(){if(this.disposed)return;this.disposed=true;this.cancelDrag?.();cancelAnimationFrame(this.frame);this.observer.disconnect();this.originals.clear();this.tools?.destroy();this.host.remove();const record=parents.get(this.parent);if(record&&!--record.count){if(this.parent.style.position==='relative')this.parent.style.position=record.original;parents.delete(this.parent);}}
+  destroy(){if(this.disposed)return;this.disposed=true;this.cancelDrag?.();cancelAnimationFrame(this.frame);this.observer.disconnect();this.originals.clear();this.tools?.destroy();this.host.remove();if(!this.parent)return;const record=parents.get(this.parent);if(record&&!--record.count){if(this.parent.style.position==='relative')this.parent.style.position=record.original;parents.delete(this.parent);}}
 }

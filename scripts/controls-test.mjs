@@ -208,6 +208,15 @@ try {
   await work.click();
   await work.filter({hasText:'停止'}).waitFor();
   await page.locator('.bubble').waitFor();
+  const touch=await context.newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true});
+  for(const y of [650,610,570,530,490]){
+    await touch.send('Input.dispatchTouchEvent',{type:y===650?'touchStart':'touchMove',touchPoints:[{x:160,y}]});
+  }
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.waitForFunction(()=>scrollY>20&&document.querySelector('#image-container').scrollTop===0);
+  await touch.detach();
+  console.log('PASS touch swipe scrolls the document during translation.');
   assert.deepEqual(calls.at(-1),['image','Bearer image-test-key','image-two']);
   await choice.press('ArrowUp');
   await work.filter({hasText:'翻译整个作品'}).waitFor();
