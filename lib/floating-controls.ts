@@ -9,7 +9,7 @@ export function createFloatingControls(){
   root.innerHTML=`<style>
     :host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}
     .panel{
-      width:344px;max-width:100%;padding:9px 9px 5px;border:1px solid #cfdfd8;border-radius:16px;
+      width:388px;max-width:100%;padding:9px 9px 5px;border:1px solid #cfdfd8;border-radius:16px;
       background:#fff;box-shadow:0 4px 18px #153e3021,0 1px 3px #153e300d;overflow:auto;
       font:14px/1.4 system-ui,sans-serif;container-type:inline-size;direction:ltr;color-scheme:light
     }
@@ -39,20 +39,32 @@ export function createFloatingControls(){
       .main:has(#text-mode:not([hidden])) .scope svg{right:6px}
       #text-mode{grid-column:auto}
     }
-    .tools{display:flex;align-items:center;gap:2px;margin-top:7px;padding-top:4px;border-top:1px solid #e5eee9}
+    .work-row{display:flex;gap:6px;align-items:center;margin-top:7px}
+    #image-choice,.work-row select{background:#eff5f1;color:#234e40;font-size:13px}
+    #image-choice{flex:1 1 104px;min-height:34px;padding:4px}
+    #image-choice[data-vision]{background:#fff0dc;color:#804213}
+    #controls-more{flex:0 0 34px;padding:0}
+    .work-row button{flex:1.6;background:#1d634e;color:white}
+    .work-row button[data-running]{background:#fff1e4;color:#8f4011}
+    .work-row select{flex:0 1 34%}
+    .tools{display:flex;align-items:stretch;gap:2px;margin-top:7px;padding-top:4px;border-top:1px solid #e5eee9}
     .tools button{padding:4px 6px;min-height:34px;font-size:13px}
     .tools svg{color:#437361}
     .tools .action{flex:1 0 auto;white-space:nowrap}
-    #images-page{flex-shrink:1;white-space:normal}
+    #images-page{flex:0 0 auto;padding-inline:3px}
+    #images-pick{padding-inline:3px}
+    #images-page[data-running]{flex-shrink:1}
+    .work-row:not([hidden])+.work-note{display:block;font-size:12px;color:#755022;margin-top:4px;text-align:center}
+    .work-note{display:none}
     #images-page span{min-width:0}
     #images-page[data-running]{padding-inline:2px}
-    #images-page[data-running] svg{display:none}
+
     .tools .utility{flex:0 0 34px;padding:0}
     .tools .utility svg{width:19px;height:19px;color:#536d64}
     #controls-move,#controls-expand{touch-action:none;user-select:none}
     #controls-move{cursor:grab}
     #controls-move:active{cursor:grabbing}
-    .divider{height:18px;border-left:1px solid #d9e5de;margin:0 3px}
+    .divider{align-self:center;height:18px;border-left:1px solid #d9e5de;margin:0 3px}
     #controls-expand{display:block;margin-left:auto;width:48px;height:48px;padding:0;border-radius:50%;box-shadow:0 3px 16px #0003;font:600 20px system-ui}
     @media(hover:hover){
       .tools button:enabled:hover,#text-mode:hover,#text-scope:enabled:hover{background:#e4f1e9;color:#164c39}
@@ -65,20 +77,28 @@ export function createFloatingControls(){
     .menu button:hover,.menu button:focus-visible{background:#e3eee6}
     .menu small{display:block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#526e5e}
     @media(pointer:coarse),(max-width:600px){
-      .panel{width:306px}
+      .panel{width:320px}
       button,select,.menu button,.tools button{min-height:44px;font-size:15px}
-      .tools .utility{flex-basis:44px}
+      .tools .utility,#controls-more{flex-basis:44px}
+      #image-choice{min-height:44px}
+      #images-pick svg{display:none}
       #images-page{display:none}
     }
     @container (max-width:17em){
-      .tools .action svg{display:none}
+      .work-row{flex-wrap:wrap}
+      .work-row select{flex-basis:100%}
+      #images-pick svg{display:none}
       .tools button{padding:3px}
       .divider{margin:0}
     }
-    @container (max-width:15em){
-      .main{grid-template-columns:minmax(0,1fr)}
+    @container (max-width:17em){
+      #image-choice,#images-page{grid-column:1/-1}
+      #controls-more{width:100%}
       .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
       .divider{display:none}
+    }
+    @container (max-width:15em){
+      .main{grid-template-columns:minmax(0,1fr)}
     }
   </style><p role="status" aria-live="polite"></p><div class="panel" id="controls-panel">
     <div class="main">
@@ -90,10 +110,20 @@ export function createFloatingControls(){
       <button id="text-mode" hidden>仅看译文</button>
       <button id="text-retry" hidden>重试未完成</button>
     </div>
+    <div class="work-row" hidden>
+      <button id="gallery-start" title="从当前页往后翻译，再补齐前面的页面，可能产生多次 API 费用">翻译整个作品</button>
+      <select id="gallery-threads" aria-label="整作并发页数" title="同时处理的页数">
+        <option value="1">1 线程</option><option value="2" selected>2 线程</option><option value="3">3 线程</option>
+      </select>
+    </div>
+    <small class="work-note"></small>
     <div class="tools">
-      <button class="action" id="images-page" title="逐张翻译当前已加载的图片，可能增加 API 用量；再次点击停止"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="1.8"><path d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l5-5 4 4 4-5 5 6M11 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0"/></svg><span>翻译整页图片</span></button>
+      <select id="image-choice" aria-label="图片翻译方式" title="仅对当前标签页的本站或本作品生效，切换将停止任务并清除图片译文" disabled>
+        <option value="local">本地 OCR</option><option value="vision">视觉 · 发图</option>
+      </select>
+      <button id="images-page" title="翻译当前页已加载的大图，再次点击停止"><span>翻译整页图片</span></button>
       <button class="action" id="images-pick" title="点选一张图片打开工具栏"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="1.8"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m2-11 11 4-5 2-2 5Z"/></svg>选图</button>
-      <button class="action" id="controls-more" aria-label="更多悬浮窗操作" aria-haspopup="menu" aria-expanded="false" aria-controls="controls-menu"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3.5"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>更多</button>
+      <button class="action" title="更多" id="controls-more" aria-label="更多悬浮窗操作" aria-haspopup="menu" aria-expanded="false" aria-controls="controls-menu"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3.5"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
       <span class="divider" aria-hidden="true"></span>
       <button class="utility" id="controls-move" title="拖动移动，方向键微调" aria-label="移动翻译工具"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3.2"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/></svg></button>
       <button class="utility" id="controls-collapse" title="收起翻译工具" aria-label="收起翻译工具"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M5 8l7 7 7-7"/></svg></button>

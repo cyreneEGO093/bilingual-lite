@@ -60,18 +60,19 @@ function resolveEndpoint(baseUrl: string, path: string): string {
   }
   return `${baseUrl}${path}`;
 }
-export async function request(s: Endpoint, path: string, body?: unknown): Promise<unknown> {
+export async function request(s: Endpoint, path: string, body?: unknown,signal?:AbortSignal): Promise<unknown> {
   return queue.run(async () => {
     const local = ['localhost','127.0.0.1','[::1]'].includes(new URL(s.baseUrl).hostname);
     if (body && !s.apiKey && !local) throw new Error('请先打开设置，保存 API Key。');
     const endpoint = resolveEndpoint(s.baseUrl, path);
     for (let attempt=0;attempt<2;attempt++) {
+      signal?.throwIfAborted();
       let response: Response;
       try {
         response = await fetch(endpoint, {
           method: body ? 'POST' : 'GET', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer',
           headers:{...(body?{'Content-Type':'application/json'}:{}),...(s.apiKey?{Authorization:`Bearer ${s.apiKey}`}:{})},
-          ...(body?{body:JSON.stringify(body)}:{}), signal:AbortSignal.timeout(60000)
+          ...(body?{body:JSON.stringify(body)}:{}), signal:signal?AbortSignal.any([signal,AbortSignal.timeout(60000)]):AbortSignal.timeout(60000)
         });
       } catch { throw new Error('连接失败或超时，请检查地址和网络。本次不自动重发，以免重复计费。'); }
       if (!response.ok) {
@@ -124,7 +125,7 @@ function strategyPlan(baseUrl: string, model: string): ReasoningStrategy[] {
   if (isGoogleAiStudio(baseUrl)) return ['effort-none', 'omit'];
   return ['openrouter', 'effort-none', 'omit'];
 }
-export async function complete(s: Endpoint & Pick<Settings,'maxOutputTokens'>, model: string, messages: ChatMessage[], shape?:OutputSchema): Promise<unknown> {
+export async function complete(s: Endpoint & Pick<Settings,'maxOutputTokens'>, model: string, messages: ChatMessage[], shape?:OutputSchema,signal?:AbortSignal): Promise<unknown> {
   const maxOutputTokens = outputTokenLimit(s.maxOutputTokens);
   // These two catalog entries were verified to expose structured_outputs.
   // Custom models retain prompt + runtime validation rather than guessed capabilities.
@@ -140,7 +141,7 @@ export async function complete(s: Endpoint & Pick<Settings,'maxOutputTokens'>, m
       ...(strategy === 'openrouter' ? { reasoning: { enabled: false }, ...structured } : strategy === 'effort-none' ? { reasoning_effort: 'none' } : {})
     };
     try {
-      data = await request(s, '/chat/completions', payload) as CompletionResponse;
+      data = await request(s, '/chat/completions', payload,signal) as CompletionResponse;
       usedStrategy = strategy;
       if (!isOpenRouter(s.baseUrl)) {
         const cacheKey = `${s.baseUrl}\0${model}`;

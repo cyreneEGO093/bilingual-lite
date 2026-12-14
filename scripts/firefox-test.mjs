@@ -7,6 +7,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import { checkGallery } from './gallery-scenario.mjs';
 import { startPixivProxy } from './pixiv-test-proxy.mjs';
 import { recoveryPage, recoveryMock, checkTextRecovery } from './text-recovery-scenario.mjs';
 import { serveToolbarFixture, toolbarBubbles, checkImageToolbar } from './image-toolbar-scenario.mjs';
@@ -91,7 +92,7 @@ try{
   await run("document.querySelector('.below').scrollIntoView()");await wait("return !!document.querySelector('.below + .bl-translation')");assert.equal(textRequests,2);
   await mkdir('evidence',{recursive:true});
   await run('window.scrollTo(0,0)');await writeFile('evidence/firefox-text.png',Buffer.from(await command('GET',`/session/${session}/screenshot`),'base64'));
-  await go(`${base}/manga`);await wait('return document.querySelector("img").naturalWidth>0');
+  await go(`${base}/manga`);await wait('return document.querySelector("img").naturalWidth>0 && !!document.querySelector("[data-bl-owned=image-button]")');
   await run("document.querySelector('img').dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));document.querySelector('[data-bl-owned=image-button]').shadowRoot.querySelector('#full').click()");
   await wait("return document.querySelector('[data-bl-owned=image-overlay]')?.shadowRoot.querySelectorAll('.bubble').length===2",15000);
   assert.equal(imageRequests,1);assert.equal(downloads,2);
@@ -105,7 +106,7 @@ try{
   const cropAligned=await run("const i=document.querySelector('img').getBoundingClientRect(),b=[...document.querySelector('[data-bl-owned=image-overlay]').shadowRoot.querySelectorAll('.bubble')].find(n=>n.textContent==='Firefox 局部译文').getBoundingClientRect();return Math.abs(b.x-i.x-i.width*.6)<2 && Math.abs(b.y-i.y-i.height*.15)<2 && Math.abs(b.width-i.width*.25)<2");assert.ok(cropAligned);
   await writeFile('evidence/firefox-snip.png',Buffer.from(await command('GET',`/session/${session}/screenshot`),'base64'));
   // The proxy reproduces pximg's Referer gate without relying on external data.
-  await go('https://www.pixiv.net/artworks/test');await wait('return document.querySelector("img").naturalWidth>0');
+  await go('https://www.pixiv.net/artworks/test');await wait('return document.querySelector("img")?.naturalWidth>0 && !!document.querySelector("[data-bl-owned=image-button]")');
   await run("document.querySelector('img').dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));document.querySelector('[data-bl-owned=image-button]').shadowRoot.querySelector('#full').click()");
   await wait("return document.querySelector('[data-bl-owned=image-overlay]')?.shadowRoot.querySelectorAll('.bubble').length===2",15000);assert.equal(imageRequests,2);
   await run("document.querySelector('[data-bl-owned=image-button]').shadowRoot.querySelector('#snip').click()");
@@ -212,5 +213,6 @@ try{
   await checkSocial({go:()=>go(`${base}/social`),run,wait,requests:()=>completions.filter(r=>typeof r.messages[1].content==='string')});
   toolbarTesting=false;await go(`${base}/manga`);
   await checkImageClear({run,wait,move:(x,y)=>pointer([moveTo(x,y)]),drag:(x,y,dx,dy)=>pointer([moveTo(x,y),{type:'pointerDown',button:0},moveTo(x+dx,y+dy),{type:'pointerUp',button:0}]),calls:()=>imageRequests+snippetRequests});
+  await checkGallery({run,wait,go,click:(x,y)=>pointer([moveTo(x,y),{type:'pointerDown',button:0},{type:'pointerUp',button:0}]),calls:()=>imageRequests});
   console.log(`PASS Firefox ${created.capabilities.browserVersion} MV3: configuration, models, lazy text, CORS image, bubbles, toggle, real pointer snip drag and precise crop overlay; ${textRequests} text + ${imageRequests} full + ${snippetRequests} snip mock requests.`);
 }catch(e){console.error('Firefox UI state:',await run("return {url:location.href,optionsStatus:document.querySelector('#status')?.textContent,status:document.querySelector('[data-bl-owned=controls]')?.shadowRoot.querySelector('p')?.textContent,imageButton:document.querySelector('[data-bl-owned=image-button]')?.shadowRoot.querySelector('button')?.textContent}").catch(()=>null),{textRequests,imageRequests,downloads,pixiv:pixiv.requests});throw e;}finally{if(session)await command('DELETE',`/session/${session}`).catch(()=>{});driver.kill();await pixiv.close();await new Promise(r=>server.close(r));}

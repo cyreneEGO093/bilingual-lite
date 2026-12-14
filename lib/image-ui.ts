@@ -19,7 +19,7 @@ export interface ImageTransport {
   snippet(dataUrl:string,active:()=>boolean):Promise<Snippet>;
 }
 function signature(target:ImageTarget){const b=contentBox(target);return `${target instanceof HTMLImageElement?target.currentSrc:`${target.width}x${target.height}`}|${(b.w/b.h).toFixed(3)}`;}
-export function installImageUI(transport:ImageTransport,report:(text:string)=>void,onBatch:(state:ImageBatchState)=>void=()=>{}) {
+export function installImageUI(transport:ImageTransport,report:(text:string)=>void,onBatch:(state:ImageBatchState)=>void=()=>{},onDiscard:(target:ImageTarget)=>void=()=>{}) {
   const host=document.createElement('div');host.dataset.blOwned='image-button';
   Object.assign(host.style,{position:'fixed',zIndex:'2147483647',display:'none',width:'max-content',maxWidth:'calc(100vw - 24px)'});
   const root=host.attachShadow({mode:'open'});
@@ -99,7 +99,7 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
   const context=(e:Event)=>{lastContext=e.target instanceof HTMLImageElement||e.target instanceof HTMLCanvasElement?e.target:undefined;};
   full.addEventListener('click',()=>{cancelSelection?.();if(current)void translate(current);});snip.addEventListener('click',beginSnip);
   clear.addEventListener('click',()=>{if(current){overlayFor(current)?.toggle();refresh();}});
-  discard.addEventListener('click',()=>{if(!current)return;const target=current;cancelSelection?.();cancelSelection=undefined;revisions.set(target,(revisions.get(target)??0)+1);busy.delete(target);overlays.get(target)?.destroy();overlays.delete(target);fullDone.delete(target);fullCache.delete(signature(target));refresh();report('已清空当前图片的译文与缓存。再次翻译会重新请求 API。');});
+  discard.addEventListener('click',()=>{if(!current)return;const target=current;cancelSelection?.();cancelSelection=undefined;revisions.set(target,(revisions.get(target)??0)+1);busy.delete(target);overlays.get(target)?.destroy();overlays.delete(target);fullDone.delete(target);fullCache.delete(signature(target));onDiscard(target);refresh();report('已清空当前图片的译文与缓存。再次翻译会重新请求 API。');});
   adjust.addEventListener('click',()=>{if(current){const editing=overlayFor(current)?.edit();report(editing?'手机：点选译文框，拖动框外的移动／缩放按钮；桌面可直接拖动框。':'校准完成。手机已隐藏调整工具。');refresh();}});
   resetLayout.addEventListener('click',()=>{if(current){overlayFor(current)?.resetLayout();report('已按默认大小恢复框位，未重复翻译。');}});
   grouping.addEventListener('click',()=>{
@@ -115,5 +115,10 @@ export function installImageUI(transport:ImageTransport,report:(text:string)=>vo
   document.addEventListener('keydown',key);
   window.visualViewport?.addEventListener('resize',position);window.visualViewport?.addEventListener('scroll',position);
   function reset(){picker.cancel();epoch++;batch.reset();fullCache.clear();cancelSelection?.();for(const [target,o] of overlays){o.destroy();fullDone.delete(target);}overlays.clear();refresh();}
-  return {pick,setScale:(value:number)=>{uiScale=value;setControlScale(host,value);for(const overlay of overlays.values())overlay.setUiScale(value);position();},translatePage:()=>{if(batch.state.running){batch.stop();return;}const targets=pageImages().map(target=>({target,source:signature(target),revision:revisions.get(target)??0}));if(!targets.length){report('当前页面没有已加载的合适图片，请先滚动加载图片。');return;}void batch.start(targets);},setStyle:(value:OverlayStyle)=>{style=validateOverlayStyle(value);for(const o of overlays.values())o.setStyle(style);},contextTranslate:(url?:string)=>{const target=contextImage(lastContext,url);if(target){cancelSelection?.();showTarget(target);void translate(target);}else report('未找到图片，请刷新页面后重试。');},reset,destroy:()=>{stopHide();stopDrag();reset();host.remove();document.removeEventListener('pointerover',over,true);document.removeEventListener('contextmenu',context,true);document.removeEventListener('keydown',key);window.removeEventListener('scroll',position,true);window.removeEventListener('resize',position);window.visualViewport?.removeEventListener('resize',position);window.visualViewport?.removeEventListener('scroll',position);}};
+  function present(target:ImageTarget,bubbles:Bubble[]){
+    if(!target.isConnected||busy.has(target)||overlayFor(target)||!bubbles.length)return;
+    const overlay=new ImageOverlay(target,bubbles,style,position,touchMode);
+    overlay.setUiScale(uiScale);overlays.set(target,overlay);fullDone.add(target);refresh();
+  }
+  return {pick,present,setScale:(value:number)=>{uiScale=value;setControlScale(host,value);for(const overlay of overlays.values())overlay.setUiScale(value);position();},translatePage:()=>{if(batch.state.running){batch.stop();return;}const targets=pageImages().map(target=>({target,source:signature(target),revision:revisions.get(target)??0}));if(!targets.length){report('当前页面没有已加载的合适图片，请先滚动加载图片。');return;}void batch.start(targets);},setStyle:(value:OverlayStyle)=>{style=validateOverlayStyle(value);for(const o of overlays.values())o.setStyle(style);},contextTranslate:(url?:string)=>{const target=contextImage(lastContext,url);if(target){cancelSelection?.();showTarget(target);void translate(target);}else report('未找到图片，请刷新页面后重试。');},reset,destroy:()=>{stopHide();stopDrag();reset();host.remove();document.removeEventListener('pointerover',over,true);document.removeEventListener('contextmenu',context,true);document.removeEventListener('keydown',key);window.removeEventListener('scroll',position,true);window.removeEventListener('resize',position);window.visualViewport?.removeEventListener('resize',position);window.visualViewport?.removeEventListener('scroll',position);}};
 }

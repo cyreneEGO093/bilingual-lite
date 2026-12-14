@@ -19,7 +19,7 @@ export function validateTextItems(value: unknown): TextItem[] {
   if (size > 1800) throw new Error('单批文本超过 1800 字符，请减少文本。');
   return value;
 }
-export async function translateText(s: Settings, input: unknown, profile:TranslationProfile=EMPTY_PROFILE, prompts:CustomPrompts=EMPTY_PROMPTS): Promise<TextResult[]> {
+export async function translateText(s: Settings, input: unknown, profile:TranslationProfile=EMPTY_PROFILE, prompts:CustomPrompts=EMPTY_PROMPTS,signal?:AbortSignal): Promise<TextResult[]> {
   const items = validateTextItems(input);
   const reference=validateTranslationProfile(profile),custom=validateCustomPrompts(prompts);
   const key = (text: string) => JSON.stringify([s.baseUrl, s.textModel, s.targetLang, reference, custom.text, text]);
@@ -36,7 +36,7 @@ export async function translateText(s: Settings, input: unknown, profile:Transla
     const result = await complete(s, s.textModel, [
       { role:'system', content:translationPrompt('text',s.targetLang,custom)+`Return ONLY compact JSON {"translations":[{"id":"exact input id","translated":"translation"}]}. Include every input ID exactly once, as a string, with a nonempty translation. Translate sentences from every source language into the target language, including mixed-language social posts. Preserve only names, identifiers, URLs, numbers or punctuation when appropriate; do not copy a foreign-language sentence merely because it contains a name or handle. Already-target-language passages may remain unchanged. Never omit, merge, renumber or invent entries. No markdown or commentary.`+terminologyPrompt(reference,missing.map(i=>i.text).join('\n')) },
       { role:'user', content:JSON.stringify(requestItems) }
-    ],shape);
+    ],shape,signal);
     // Retain array compatibility for custom OpenAI-compatible models.
     const rows = Array.isArray(result)?result:(result as {translations?:unknown}|null)?.translations;
     if (!Array.isArray(rows) || rows.length !== missing.length) throw new OutputFormatError('译文数量不匹配，请重试。');

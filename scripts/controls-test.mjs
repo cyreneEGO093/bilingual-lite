@@ -7,6 +7,8 @@ import { readFile, mkdtemp, rm, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
+import { startPixivProxy } from './pixiv-test-proxy.mjs';
+const proxy=await startPixivProxy();
 const profile=await mkdtemp(resolve(tmpdir(),'bl-controls-'));
 const calls=[],servers=[];
 let context;
@@ -41,7 +43,7 @@ try {
   const extension=resolve('dist/chrome-mv3');
   context=await chromium.launchPersistentContext(profile,{
     channel:'chromium',executablePath:process.env.TEST_BROWSER_PATH,headless:true,viewport:{width:1100,height:900},
-    args:['--disable-extensions-except='+extension,'--load-extension='+extension,'--proxy-server=http://127.0.0.1:1']
+    args:['--disable-extensions-except='+extension,'--load-extension='+extension,'--proxy-server=http://127.0.0.1:'+proxy.port,'--ignore-certificate-errors']
   });
   context.setDefaultTimeout(8000);
   const worker=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker');
@@ -86,10 +88,12 @@ try {
         hasBatch:visible.some(el=>el.id==='images-page')
       };
     });
+    console.log('Layout',rows,toolHeights);
+    await controls.screenshot({path:'evidence/controls-'+(narrow?'narrow':'wide')+'.png'});
     assert.deepEqual(overflow,[],'Floating control labels should fit');
     assert.equal(new Set(rows).size,2,'Primary controls and tools should occupy two aligned rows');
     assert.equal(hasBatch,!narrow);
-    assert.equal(toolHeights.length,narrow?4:5);
+    assert.equal(toolHeights.length,narrow?5:6);
     if(narrow)assert.ok(toolHeights.every(h=>h>=44),'Keep full touch targets on narrow screens');
   };
   const corner=async()=>controls.evaluate(el=>{
@@ -180,9 +184,51 @@ try {
   await page.locator('#full').waitFor();
   assert.equal(new URL(page.url()).hash,'');
   assert.equal(calls.length,5);
+  const choice=controls.locator('#image-choice');
+  await page.bringToFront();
+  await controls.locator('#controls-expand').click();
+  await choice.press('ArrowUp');
+  await controls.locator('p[role=status]').filter({hasText:'本机识别图片'}).waitFor();
+  assert.equal(await choice.inputValue(),'local');
+  await choice.press('ArrowDown');
+  await controls.locator('p[role=status]').filter({hasText:'使用已设置的视觉模型'}).waitFor();
+  assert.equal(calls.length,5);
+  await controls.locator('#images-pick').click();
+  await page.locator('img').click();
+  await page.locator('#full').click();
+  await page.locator('.bubble').filter({hasText:'整图译文'}).waitFor();
+  assert.deepEqual(calls.at(-1),['image','Bearer image-test-key','image-two']);
+  console.log('PASS trusted mode switch and saved vision endpoint, key and model.');
+  await page.goto('https://nhentai.net/g/705484/4/');
+  await controls.locator('#controls-expand').click();
+  const work=controls.locator('#gallery-start');
+  await work.waitFor();
+  await controls.locator('#gallery-threads').selectOption('1');
+  await controls.screenshot({path:'evidence/gallery-narrow.png'});
+  await work.click();
+  await work.filter({hasText:'停止'}).waitFor();
+  await page.locator('.bubble').waitFor();
+  assert.deepEqual(calls.at(-1),['image','Bearer image-test-key','image-two']);
+  await choice.press('ArrowUp');
+  await work.filter({hasText:'翻译整个作品'}).waitFor();
+  await page.locator('.bubble').waitFor({state:'detached'});
+  const stopped=calls.length;
+  await page.evaluate(()=>history.pushState(null,'','/g/705484/5/'));
+  await page.waitForTimeout(1200);
+  assert.equal(calls.length,stopped);
+  assert.equal(await choice.inputValue(),'local');
+  await page.setViewportSize({width:1100,height:900});
+  await page.goto('https://nhentai.net/g/705484/');
+  await work.waitFor();
+  assert.equal(await choice.inputValue(),'local');
+  await controls.screenshot({path:'evidence/gallery-wide.png'});
+  await page.goto('https://nhentai.net/g/900/');
+  await work.waitFor();
+  assert.equal(await choice.inputValue(),'vision');
+  console.log('PASS narrow gallery, switch while translating, same-work scope and exit reset.');
   console.log('PASS both desktop hide actions, multi-tab exclusions, reload, one-page restore, live edits, narrow picker and no accidental inference.');
 } finally {
-  await context?.close();
+  await context?.close();await proxy.close();
   for(const server of servers) server.close();
   await rm(profile,{recursive:true,force:true,maxRetries:5});
 }

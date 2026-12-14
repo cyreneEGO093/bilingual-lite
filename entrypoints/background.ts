@@ -15,7 +15,9 @@ import { getFloatingSites, readSites, setFloatingSite } from '../lib/floating-si
 import { getCustomPrompts } from '../lib/prompt-preferences';
 import { recognizeImage } from '../lib/ocr-background';
 import { queueOcrNotice } from '../lib/ocr-upgrade';
+import { galleryRequest, imageMode, installGalleryEvents, resetGallery } from '../lib/gallery-background';
 export default defineBackground(() => {
+  installGalleryEvents();
   // Chromium can prevent content scripts from reading local storage directly.
   browser.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
   const installMenus=()=>{if(!browser.contextMenus)return;void browser.contextMenus.removeAll().then(()=>{
@@ -44,7 +46,7 @@ export default defineBackground(() => {
     if(area!=='local' || (!changes.settings&&!changes.textScope&&!changes.overlayStyle&&!changes.translationProfile&&!changes.floatingScale&&!changes.customPrompts&&!changes.floatingSites)) return;
     const previous=new Set(readSites(changes.floatingSites?.oldValue));
     const current=new Set(readSites(changes.floatingSites?.newValue));
-    if(changes.translationProfile||changes.customPrompts||changes.settings)clearTextCache();
+    if(changes.translationProfile||changes.customPrompts||changes.settings){clearTextCache();await resetGallery();}
     if(changes.settings)clearReasoningCache();
     const scope=changes.textScope?await getTextScope():undefined;
     const overlayStyle=changes.overlayStyle?await getOverlayStyle():undefined;
@@ -84,11 +86,14 @@ export default defineBackground(() => {
         await ensureImageAccess(message.url);
         return prepareRemoteImage(message.url,message.layout);
       }
-      if(sender.tab && message?.type==='getImageMode')return (await getSettings()).imageMode??'local';
+      const tab=sender.tab?.id,url=sender.tab?.url??sender.url;
+      if(tab!==undefined&&url&&sender.frameId===0&&['imageChoice','imageSwitch','galleryStart','galleryStop','galleryStatus','galleryDiscard'].includes(message?.type))
+        return galleryRequest(tab,url,message);
+      if(tab!==undefined&&url&&message?.type==='getImageMode')return imageMode(tab,url,(await getSettings()).imageMode??'local');
       if(sender.tab && ['recognizeImage','translateOcrText','translateImage','translateSnippet'].includes(message?.type)){
         const settings=await getSettings();
         const localRequest=message.type==='recognizeImage'||message.type==='translateOcrText';
-        if((settings.imageMode==='local')!==localRequest)throw new Error('图片翻译方式已改变，请重新操作。');
+        if(tab===undefined||!url||((await imageMode(tab,url,settings.imageMode??'local'))==='local')!==localRequest)throw new Error('图片翻译方式已改变，请重新操作。');
         if(message.type==='recognizeImage')return recognizeImage(message.dataUrl);
         const profile=await getTranslationProfile(),prompts=await getCustomPrompts();
         if(message.type==='translateOcrText')return translateText(settings,message.items,profile,prompts);

@@ -8,6 +8,18 @@ import type { ApiReply } from './messages';
 const localWorker=createOcrEngine();
 let transition:Promise<void>|undefined,idle:ReturnType<typeof setTimeout>|undefined,inFlight=0;
 
+// A newly created offscreen document may still be loading its module.
+// Only retry an undelivered local message, never an OCR result or API call.
+async function sendToOcrHost(dataUrl:string):Promise<ApiReply<Recognition>>{
+  for(let attempt=0;;attempt++){
+    try{return await browser.runtime.sendMessage({type:'offscreenOcr',dataUrl});}
+    catch(e){
+      if(attempt>=4||!(e instanceof Error)||!e.message.includes('Receiving end does not exist'))throw e;
+      await new Promise(resolve=>setTimeout(resolve,50*2**attempt));
+    }
+  }
+}
+
 // Chrome MV3 service workers cannot create nested dedicated workers.
 async function chromeWorker(dataUrl:string){
   const host=browser.offscreen;
@@ -22,7 +34,7 @@ async function chromeWorker(dataUrl:string){
       }).finally(()=>{transition=undefined;});
       await transition;
     }
-    const reply:ApiReply<Recognition>=await browser.runtime.sendMessage({type:'offscreenOcr',dataUrl});
+    const reply=await sendToOcrHost(dataUrl);
     if(!reply?.ok)throw new Error(reply?.error||'本地 OCR 未返回结果。');
     return reply.data;
   }finally{

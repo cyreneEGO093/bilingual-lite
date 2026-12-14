@@ -8,6 +8,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
+import { startPixivProxy } from './pixiv-test-proxy.mjs';
 const name=process.argv[2];
 assert.ok(['chrome','firefox'].includes(name));
 const dir=resolve('dist/'+name+'-mv3');
@@ -36,7 +37,8 @@ const base='http://127.0.0.1:'+server.address().port;
 const ctrl="document.querySelector('[data-bl-owned=controls]')?.shadowRoot";
 const tools="document.querySelector('[data-bl-owned=image-button]')?.shadowRoot";
 const overlay="document.querySelector('[data-bl-owned=image-overlay]')?.shadowRoot";
-let run,go,drag,close,move;
+const proxy=await startPixivProxy();
+let run,go,drag,close,move,click;
 const wait=async(script,timeout=15000)=>{
   const end=Date.now()+timeout;
   while(Date.now()<end){
@@ -60,8 +62,8 @@ async function firefox(){
     const result=await response.json();if(!response.ok)throw Error(JSON.stringify(result.value));return result.value;
   }
   const uuid=crypto.randomUUID(),id=manifest.browser_specific_settings.gecko.id;
-  const created=await command('POST','/session',{capabilities:{alwaysMatch:{browserName:'firefox','moz:firefoxOptions':{
-    binary:process.env.TEST_FIREFOX_PATH,args:['-headless'],prefs:{'extensions.webextensions.uuids':JSON.stringify({[id]:uuid})}
+  const created=await command('POST','/session',{capabilities:{alwaysMatch:{browserName:'firefox',acceptInsecureCerts:true,'moz:firefoxOptions':{
+    binary:process.env.TEST_FIREFOX_PATH,args:['-headless'],prefs:{'network.proxy.type':1,'network.proxy.ssl':'127.0.0.1','network.proxy.ssl_port':proxy.port,'network.proxy.no_proxies_on':'localhost,127.0.0.1','extensions.webextensions.uuids':JSON.stringify({[id]:uuid})}
   }}}});
   session='/session/'+created.sessionId;
   close=async()=>{await command('DELETE',session).catch(()=>{});driver.kill();};
@@ -77,17 +79,19 @@ async function firefox(){
   await cmd('/window',{handle:handles.at(-1)});
   const pointer=actions=>cmd('/actions',{actions:[{type:'pointer',id:'ocr',parameters:{pointerType:'mouse'},actions}]});
   const m=(x,y)=>({type:'pointerMove',duration:100,origin:'viewport',x,y});
+  click=(x,y)=>pointer([m(x,y),{type:'pointerDown',button:0},{type:'pointerUp',button:0}]);
   move=()=>pointer([m(188,130)]);
   drag=()=>pointer([m(40,45),{type:'pointerDown',button:0},m(360,155),{type:'pointerUp',button:0}]);
 }
 async function chrome(){
   const ctx=await chromium.launchPersistentContext('',{executablePath:process.env.TEST_BROWSER_PATH,headless:true,
-    viewport:{width:1150,height:900},args:['--disable-extensions-except='+dir,'--load-extension='+dir,'--proxy-server=http://127.0.0.1:1']});
+    viewport:{width:1150,height:900},args:['--disable-extensions-except='+dir,'--load-extension='+dir,'--proxy-server=http://127.0.0.1:'+proxy.port,'--ignore-certificate-errors']});
   close=()=>ctx.close();
   const worker=ctx.serviceWorkers()[0]??await ctx.waitForEvent('serviceworker');
   const page=await ctx.newPage();
   run=(script,args=[])=>page.evaluate(([s,a])=>new Function(s)(...a),[script,args]);
   go=url=>page.goto(url);
+  click=(x,y)=>page.mouse.click(x,y);
   move=()=>page.mouse.move(188,130);
   drag=async()=>{await page.mouse.move(40,45);await page.mouse.down();await page.mouse.move(360,155,{steps:5});await page.mouse.up();};
   await go('chrome-extension://'+new URL(worker.url()).host+'/options.html');
@@ -169,10 +173,22 @@ try{
   assert.match(await run('return '+ctrl+".querySelector('p').textContent"),/失败 0/);
   assert.equal(calls.length,sent);
   assert.equal(await run("return document.querySelectorAll('[data-bl-owned=image-overlay]').length"),0);
+  await go('https://nhentai.net/g/300/2/');
+  const startWork=ctrl+"?.querySelector('#gallery-start')";
+  await wait(startWork+"?.offsetWidth>0");
+  assert.equal(await run("return "+ctrl+".querySelector('#image-choice').value"),'local');
+  await wait("Math.abs(innerHeight-"+ctrl+".host.getBoundingClientRect().bottom-20)<2");
+  const point=await run("const r="+startWork+".getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]");
+  await click(...point);
+  await wait(startWork+".textContent.includes('2/2')",90000);
+  await wait(overlay+"?.querySelectorAll('.bubble').length>=2");
+  await go('https://nhentai.net/g/300/1/');
+  await wait(overlay+"?.querySelectorAll('.bubble').length>=2");
+  console.log('PASS',name,'local OCR gallery from reader, index lookup and cached previous page.');
   for(const {url,auth,body} of calls){
     assert.equal(url,'/text/chat/completions');assert.equal(auth,'Bearer mock-local');
     assert.equal(body.model,'text-only');assert.doesNotMatch(JSON.stringify(body),/data:image|image_url|bbox|forbidden/);
     for(const item of JSON.parse(body.messages[1].content))assert.deepEqual(Object.keys(item).sort(),['id','text']);
   }
   console.log('PASS',name,'local OCR page batch + manual crop, rendered overlays, text-only endpoint, no image payload.',originals,calls.length);
-}finally{await close?.();server.closeAllConnections();server.close();}
+}finally{await close?.();await proxy.close();server.closeAllConnections();server.close();}

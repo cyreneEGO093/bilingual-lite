@@ -12,6 +12,7 @@ import { createFloatingControls } from '../lib/floating-controls';
 import { validateFloatingScale } from '../lib/floating-preferences';
 import { createSelectionUI } from '../lib/selection-ui';
 import { translateBlocks } from '../lib/ocr-translation';
+import { galleryUI } from '../lib/gallery-ui';
 import type { OcrBlock } from '../lib/ocr-group';
 import '../lib/content.css';
 export default defineContentScript({
@@ -76,7 +77,8 @@ export default defineContentScript({
       controls.imagesButton.toggleAttribute('data-running',state.running);
       batchLabel.textContent=state.running?`${state.stopping?'停止中':'停止图片'} ${state.done+state.failed+state.skipped}/${state.total}`:'翻译整页图片';
       controls.imagesButton.disabled=state.running&&state.stopping;
-    });
+    },target=>gallery.discard(target));
+    const gallery=galleryUI(controls,images,send);
     controls.imagesButton.addEventListener('click',()=>images.translatePage());
     controls.pickButton.addEventListener('click',()=>images.pick());
     let scaleRevision=0;
@@ -114,13 +116,13 @@ export default defineContentScript({
         case 'settingsChanged':
         case 'profileChanged':
         case 'promptsChanged':
-          selection.close();translator.stop();images.reset();
+          selection.close();translator.stop();images.reset();gallery.reset();
           showStatus(message.type==='promptsChanged'?'提示词已更新，请重新翻译。':message.type==='profileChanged'?'术语与背景已更新，请重新翻译。':'设置已更新，请重新开启翻译。');
           button.textContent='译 · 开启翻译';mode.hidden=true;retry.hidden=true;
           break;
       }
     };
     browser.runtime.onMessage.addListener(listener);
-    ctx.onInvalidated(()=>{selection.destroy();translator.stop();images.destroy();controls.destroy();browser.runtime.onMessage.removeListener(listener);});
+    ctx.onInvalidated(()=>{gallery.destroy();selection.destroy();translator.stop();images.destroy();controls.destroy();browser.runtime.onMessage.removeListener(listener);});
   }
 });

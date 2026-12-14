@@ -1,10 +1,10 @@
 # Reproducible build / AMO source instructions
 
-Version 0.8.1 is licensed under GPL-3.0-only. See `THIRD_PARTY_NOTICES.txt` for the bundled runtime and model licenses.
+Version 0.9.0 is licensed under GPL-3.0-only. See `THIRD_PARTY_NOTICES.txt` for the bundled runtime and model licenses.
 
 ## Environment and commands
 
-Version 0.8.1 was built in WSL (Ubuntu x64) with Node.js 24.19.0 and npm 11.17.0. Install Node.js from https://nodejs.org/ (Node 24 LTS recommended). The build scripts are portable Node/npm commands; no PowerShell, Python, browser binary, proxy, GPU, API key or account is required to build. ARM builds were not tested.
+Version 0.9.0 was built in WSL (Ubuntu x64) with Node.js 24.19.0 and npm 11.17.0. Install Node.js from https://nodejs.org/ (Node 24 LTS recommended). The build scripts are portable Node/npm commands; no PowerShell, Python, browser binary, proxy, GPU, API key or account is required to build. ARM builds were not tested.
 
 Unzip the source archive into an empty directory, open that directory in a terminal, and run:
 
@@ -18,7 +18,7 @@ npm run zip
 
 `npm ci` downloads public packages from the official npm registry using `package-lock.json`. The WXT postinstall prepares local types. The optional esbuild native helper is a build tool, not extension runtime code. Do not run `npm update` or replace the lockfile when reproducing this release.
 
-Outputs are `dist/firefox-mv3/`, `dist/chrome-mv3/` and `dist/bilingual-lite-0.8.1-{firefox,chrome}.zip`. Compare extracted file contents rather than ZIP bytes, since archive timestamps may vary. Minification uses Vite; no obfuscation or remote execution is used. `web-ext` is pinned as a development tool for Mozilla validation and is not included in the installed extension.
+Outputs are `dist/firefox-mv3/`, `dist/chrome-mv3/` and `dist/bilingual-lite-0.9.0-{firefox,chrome}.zip`. Compare extracted file contents rather than ZIP bytes, since archive timestamps may vary. Minification uses Vite; no obfuscation or remote execution is used. `web-ext` is pinned as a development tool for Mozilla validation and is not included in the installed extension.
 
 PNG icons and legal texts are included in the source archive. `assets/icon.svg` is the original editable artwork. Regenerating PNGs is optional (`node scripts/create-icons.mjs`, with Playwright Chromium installed or `TEST_BROWSER_PATH` set), and is not part of the release build. The build records actually included npm runtime modules under `.wxt/license-audit/`; `npm run audit:licenses` regenerates their notices, module hashes and exact source snapshots. A new runtime dependency fails this audit pending license review.
 
@@ -59,6 +59,10 @@ Run `node scripts/controls-test.mjs` with a Playwright Chromium installation or 
 
 Run `node scripts/ocr-test.mjs firefox` and `node scripts/ocr-test.mjs chrome` after building. Set `GECKODRIVER_PATH`, `TEST_FIREFOX_PATH` and `TEST_BROWSER_PATH` to the browser tooling described above. These tests run both bundled models, check full-image and crop placement, verify four tightly spaced paragraphs at three display widths, enforce text-only requests and verify that a blank image sends no translation request.
 
+### Whole-work test coverage
+
+The desktop suites run a loopback TLS simulator for gallery and reader pages using the bundled synthetic image. No connection to a live gallery or paid translation service is required. The fixtures exercise starting from a numbered page, forward scheduling, backfill, cached overlays, pause, resume, closing out the work, and switching providers. The controls suite also checks the narrow layout. These tests require OpenSSL and do not establish compatibility with a future change in the live site's markup or access restrictions.
+
 ## Optional paid text smoke test
 
 The default build and review workflow above is free. `node scripts/live-text-test.mjs` is a separate, optional paid check of the actual text client using only synthetic Korean/Japanese posts. It requires curl on PATH and `OPENROUTER_API_KEY` in the process environment; optionally set `LIVE_SOCKS_PROXY`. Do not put a key in any file, source package or command committed to Git.
@@ -80,7 +84,7 @@ For manual Android review, forward the review server with `adb -s <serial> rever
 
 ## Submission context
 
-- Minimum desktop Firefox 140 and Android Firefox 142, with built-in consent for `websiteContent` and `authenticationInfo`. Submit 0.8.1 as an update to the existing add-on and verify AMO lists Android compatibility as well as desktop. The manifest already declares `gecko_android`; AMO derives its Android range from that declaration ([Mozilla compatibility guidance](https://extensionworkshop.com/documentation/publish/version-compatibility/)). The 0.8.1 release tests used desktop browsers only. The full Android emulator run was for v0.6.0. Version 0.7.0 was tested on a physical phone with Android 17 and Firefox 162 using a local fixture that served the built content script with a mock runtime. The phone did not run an installed v0.7.0 add-on.
+- Minimum desktop Firefox 140 and Android Firefox 142, with built-in consent for `websiteContent` and `authenticationInfo`. If releasing, submit 0.9.0 as an update to the existing add-on and verify AMO lists Android compatibility as well as desktop. The manifest already declares `gecko_android`; AMO derives its Android range from that declaration ([Mozilla compatibility guidance](https://extensionworkshop.com/documentation/publish/version-compatibility/)). The 0.9.0 preview tests used desktop browsers only. The full Android emulator run was for v0.6.0. Version 0.7.0 was tested on a physical phone with Android 17 and Firefox 162 using a local fixture that served the built content script with a mock runtime. The phone did not run an installed v0.7.0 add-on.
 - Broad HTTP(S) host access supports content scripts, user-configurable HTTPS APIs and cross-origin image downloads. Actual remote API and image-download requests require HTTPS; loopback HTTP is allowed for local services. Page content is sent only when translation is enabled or invoked.
 - Pixiv request header adjustment is limited to extension-initiated HTTPS GET requests to `pximg.net`; it sends only the constant `https://www.pixiv.net/` origin as Referer and no site cookies.
 - No analytics, remote scripts, native messaging, downloaded model execution or image inpainting. Model outputs are validated and inserted as text, never executable HTML.

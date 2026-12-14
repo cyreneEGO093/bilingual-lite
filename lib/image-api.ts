@@ -20,12 +20,12 @@ export function validateBubbles(value: unknown): Bubble[] {
     return {original:row.original,translated:row.translated,bbox:[y1,x1,y2,x2]};
   });
 }
-export async function translateImage(s:Settings, dataUrl:unknown, profile:TranslationProfile=EMPTY_PROFILE,prompts:CustomPrompts=EMPTY_PROMPTS) {
+export async function translateImage(s:Settings, dataUrl:unknown, profile:TranslationProfile=EMPTY_PROFILE,prompts:CustomPrompts=EMPTY_PROMPTS,signal?:AbortSignal) {
   validateImageData(dataUrl);
   const response=await complete(imageService(s),s.visionModel,[
     {role:'system',content:translationPrompt('image',s.targetLang,prompts)+`Return ONLY compact JSON {"bubbles":[{"original":"source","translated":"translation","bbox":[ymin,xmin,ymax,xmax]}]}. Use a 0-1000 normalized grid over the ENTIRE submitted image: top-left is (x=0,y=0), bottom-right is (x=1000,y=1000). y is vertical and x is horizontal. bbox must be [TOP,LEFT,BOTTOM,RIGHT], never [x,y,w,h]. Coordinates are integers; ymin<ymax and xmin<xmax. Each box tightly encloses its own text in its actual panel. Return {"bubbles":[]} if there is no readable dialogue. No markdown.`},
     {role:'user',content:[{type:'text',text:'Translate the visible text and locate each text region.'+terminologyPrompt(profile)},{type:'image_url',image_url:{url:dataUrl}}]}
-  ],bubblesSchema);
+  ],bubblesSchema,signal);
   return validateBubbles(Array.isArray(response)?response:(response as {bubbles?:unknown}|null)?.bubbles);
 }
 export function validateImageData(value:unknown): asserts value is string {
